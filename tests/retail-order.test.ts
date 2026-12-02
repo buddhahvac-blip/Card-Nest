@@ -6,6 +6,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import PartnerOrder from '../app/retail-partners/partner-order';
 import {retailCatalog} from '../lib/retail-catalog';
+import {retailProductPhotos} from '../lib/retail-product-photos';
 import {makeRetailQuote,saveRetailQuote,createRetailQuoteStore,RetailQuoteError,type RetailQuoteInput,type RetailQuoteSaved} from '../lib/retail-order';
 
 function example():RetailQuoteInput{
@@ -57,11 +58,21 @@ test('a database failure must not send email or return false success',async()=>{
  assert.equal(sent,false);
 });
 
-test('retail beta renders all named product cards without missing photo requests',()=>{
+test('all 73 retail cards render SKU-matched local packaging references',()=>{
  const html=renderToStaticMarkup(createElement(PartnerOrder));
  assert.equal((html.match(/<article/g)||[]).length,73);
- assert.doesNotMatch(html,/<img|\/retail-products\//);
- for(const p of retailCatalog)assert.ok(html.includes(p.sku));
+ assert.equal((html.match(/<img /g)||[]).length,73);
+ assert.deepEqual(Object.keys(retailProductPhotos).sort(),retailCatalog.map(p=>p.sku).sort());
+ for(const p of retailCatalog){
+  const src=retailProductPhotos[p.sku];
+  assert.equal(src,`/retail-partners/products/${p.sku}.webp`);
+  assert.ok(html.includes(`src="${src}"`));
+  const asset=readFileSync('public'+src);
+  assert.equal(asset.toString('ascii',0,4),'RIFF');
+  assert.equal(asset.toString('ascii',8,12),'WEBP');
+ }
+ assert.equal((html.match(/loading="lazy"/g)||[]).length,73);
+ assert.match(html,/Photos show reference packaging/);
  assert.match(html,/Submit dealer order request/);
 });
 

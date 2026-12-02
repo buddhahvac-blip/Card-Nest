@@ -1,15 +1,13 @@
 'use client';
 import {useRef,useState} from 'react';
 import {retailCatalog} from '@/lib/retail-catalog';
+import {retailProductPhotos} from '@/lib/retail-product-photos';
 
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
 const games=[{name:'All',label:'All products',count:retailCatalog.length},{name:'Pokémon',label:'Pokémon',count:retailCatalog.filter(p=>p.game==='Pokémon').length},{name:'One Piece',label:'One Piece',count:retailCatalog.filter(p=>p.game==='One Piece').length}] as const;
-// Add only verified, exact-SKU photographs here after the actual asset is uploaded.
-// Unmapped products intentionally render without a photo, not a broken image.
-const verifiedPhotos:Partial<Record<string,string>>={};
 function ProductPhoto({sku,name}:{sku:string;name:string}){
  const [failed,setFailed]=useState(false);
- const src=verifiedPhotos[sku];
+ const src=retailProductPhotos[sku];
  if(!src||failed)return null;
  return <a href={src} target="_blank" rel="noopener noreferrer" aria-label={'Enlarge photo of '+name} className="nr-retail-photo">
   <img src={src} alt={name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>
@@ -87,7 +85,7 @@ export default function PartnerOrder(){
      </article>;
     })}
    </div>
-   <p className="nr-retail-catalog-foot">Catalog dated November 23, 2026 · All amounts USD · GET excluded. Suggested shelf prices are resale guidance, not guaranteed sale prices.</p>
+   <p className="nr-retail-catalog-foot">Catalog dated November 23, 2026 · All amounts USD · GET excluded. Suggested shelf prices are resale guidance, not guaranteed sale prices. Photos show reference packaging, not confirmed in-hand stock; pack artwork may vary.</p>
   </section>
   <section id="partner-order" className="nr-retail-order" aria-labelledby="retail-order-title">
    <div className="nr-retail-section-head"><div><span className="nr-retail-kicker">YOUR ORDER</span><h2 id="retail-order-title">Review your order request</h2><p>Confirm selections and send us your business details.</p></div><a className="nr-retail-text-button" href="#retail-catalog">Back to catalog ↑</a></div>
