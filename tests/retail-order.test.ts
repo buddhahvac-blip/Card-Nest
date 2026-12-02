@@ -64,3 +64,15 @@ test('retail beta renders all named product cards without missing photo requests
  for(const p of retailCatalog)assert.ok(html.includes(p.sku));
  assert.match(html,/Submit dealer order request/);
 });
+
+test('retail mobile-friendly catalog exposes labeled filter and quantity controls',()=>{
+ const html=renderToStaticMarkup(createElement(PartnerOrder));
+ assert.match(html,/class="nr-retail-grid"/);
+ assert.match(html,/aria-label="Filter by game"/);
+ assert.match(html,/aria-label="Increase quantity E02"/);
+ assert.match(html,/aria-label="Decrease quantity E02" disabled/);
+ assert.match(html,/aria-label="Quantity E02"[^>]*type="number"/);
+ assert.match(html,/id="partner-order"/);
+ const css=readFileSync('app/retail-partners/retail-partners.css','utf8');
+ assert.match(css,/@media\(max-width:740px\)[\s\S]*?\.nr-retail-grid\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});

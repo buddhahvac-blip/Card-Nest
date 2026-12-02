@@ -3,7 +3,7 @@ import {useRef,useState} from 'react';
 import {retailCatalog} from '@/lib/retail-catalog';
 
 const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-const field={width:'100%',minHeight:44,padding:10,border:'1px solid #776344',borderRadius:8,background:'#151b29',color:'#fff',boxSizing:'border-box'} as const;
+const games=[{name:'All',label:'All products',count:retailCatalog.length},{name:'Pokémon',label:'Pokémon',count:retailCatalog.filter(p=>p.game==='Pokémon').length},{name:'One Piece',label:'One Piece',count:retailCatalog.filter(p=>p.game==='One Piece').length}] as const;
 // Add only verified, exact-SKU photographs here after the actual asset is uploaded.
 // Unmapped products intentionally render without a photo, not a broken image.
 const verifiedPhotos:Partial<Record<string,string>>={};
@@ -11,21 +11,26 @@ function ProductPhoto({sku,name}:{sku:string;name:string}){
  const [failed,setFailed]=useState(false);
  const src=verifiedPhotos[sku];
  if(!src||failed)return null;
- return <a href={src} target="_blank" rel="noopener noreferrer" aria-label={'Enlarge photo of '+name} style={{display:'block',height:190,background:'#f7f5ef',borderRadius:9,marginBottom:12,overflow:'hidden'}}>
-  <img src={src} alt={name} loading="lazy" decoding="async" onError={()=>setFailed(true)} style={{display:'block',width:'100%',height:'100%',objectFit:'contain',padding:10,boxSizing:'border-box'}}/>
+ return <a href={src} target="_blank" rel="noopener noreferrer" aria-label={'Enlarge photo of '+name} className="nr-retail-photo">
+  <img src={src} alt={name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>
  </a>;
 }
 
 export default function PartnerOrder(){
- const [search,setSearch]=useState(''),[game,setGame]=useState('All'),[qty,setQty]=useState<Record<string,number>>({}),[name,setName]=useState(''),[business,setBusiness]=useState(''),[email,setEmail]=useState(''),[notes,setNotes]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState(''),[receipt,setReceipt]=useState('');
+ const [search,setSearch]=useState(''),[game,setGame]=useState<(typeof games)[number]['name']>('All'),[language,setLanguage]=useState('All'),[selectedOnly,setSelectedOnly]=useState(false),[qty,setQty]=useState<Record<string,number>>({}),[name,setName]=useState(''),[business,setBusiness]=useState(''),[email,setEmail]=useState(''),[notes,setNotes]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState(''),[receipt,setReceipt]=useState('');
  const pending=useRef<{payload:string;requestId:string}|null>(null);
  const submitting=useRef(false);
  const locked=busy||!!receipt;
- const visible=retailCatalog.filter(p=>(game==='All'||p.game===game)&&[p.sku,p.name,p.format,p.language].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+ const visible=retailCatalog.filter(p=>(game==='All'||p.game===game)&&(language==='All'||p.language===language)&&(!selectedOnly||qty[p.sku]>0)&&[p.sku,p.name,p.format,p.language].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
  const selected=retailCatalog.filter(p=>qty[p.sku]>0);
  const total=selected.reduce((sum,p)=>sum+(p.dealerCents??0)*qty[p.sku],0);
  const quoteCount=selected.filter(p=>p.dealerCents===null).length;
  const itemCount=selected.reduce((sum,p)=>sum+qty[p.sku],0);
+ const languages=Array.from(new Set(retailCatalog.map(p=>p.language)));
+ const clamp=(value:number)=>Math.min(99,Math.max(0,Math.floor(value||0)));
+ function setQuantity(sku:string,value:number){if(!locked)setQty(old=>({...old,[sku]:clamp(value)}));}
+ function adjustQuantity(sku:string,delta:number){if(!locked)setQty(old=>({...old,[sku]:clamp((old[sku]||0)+delta)}));}
+ function clearFilters(){setSearch('');setGame('All');setLanguage('All');setSelectedOnly(false);}
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();
   if(submitting.current||!selected.length||receipt)return;
@@ -45,40 +50,67 @@ export default function PartnerOrder(){
   finally{submitting.current=false;setBusy(false)}
  }
  function startAnother(){
-  pending.current=null;setQty({});setNotes('');setReceipt('');setStatus('');
+  pending.current=null;setQty({});setNotes('');setReceipt('');setStatus('');setSelectedOnly(false);
  }
  return <>
-  <p>Choose sealed products and quantities to submit a dealer order request directly to NestRune. No payment is taken here. Estimates do not guarantee availability. No added shipping on in-stock local orders; special-order freight disclosed before approval.</p>
-  <p>Catalog dated November 23, 2026 · all amounts USD · GET excluded.</p>
-  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:10,margin:'20px 0'}}>
-   <label>Search catalog<input style={field} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or product code"/></label>
-   <label>Game<select style={field} value={game} onChange={e=>setGame(e.target.value)}><option>All</option><option>Pokémon</option><option>One Piece</option></select></label>
-  </div>
-  <p>{visible.length} products · {selected.length} selected · {itemCount} units · <a href="#partner-order" style={{color:'#edc781'}}>Review request ↓</a></p>
-  {visible.length===0&&<p>No matching products. Try another name or product code.</p>}
-  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:12}}>
-   {visible.map(p=><article key={p.sku} style={{border:'1px solid #776344',borderRadius:12,padding:16,background:'#151b29',display:'flex',flexDirection:'column'}}>
-    <ProductPhoto sku={p.sku} name={p.name+' · '+p.language+' · '+p.format}/>
-    <small>{p.sku} · {p.game} · {p.language}</small>
-    <h2 style={{fontSize:20,margin:'8px 0'}}>{p.name}</h2><p>{p.format}</p>
-    <p>Est. dealer: <strong>{p.dealerCents===null?'Request quote':money(p.dealerCents)}</strong><br/>Suggested HI shelf: {money(p.shelfCents)}{p.dealerCents!==null&&<><br/>Potential gross profit: {money(p.shelfCents-p.dealerCents)}</>}</p>
-    <label style={{marginTop:'auto'}}>Quantity <input aria-label={'Quantity '+p.sku} style={field} type="number" min={0} max={99} step={1} disabled={locked} value={qty[p.sku]||0} onChange={e=>setQty(old=>({...old,[p.sku]:Math.min(99,Math.max(0,Math.floor(Number(e.target.value)||0)))}))}/></label>
-   </article>)}
-  </div>
-  <section id="partner-order" style={{marginTop:28,padding:16,border:'1px solid #776344',borderRadius:12}}>
-   <h2>Review your order request</h2>
-   {selected.length?<ul>{selected.map(p=><li key={p.sku}>{p.sku} · {p.name} × {qty[p.sku]} <button type="button" disabled={locked} onClick={()=>setQty(old=>({...old,[p.sku]:0}))}>Remove</button></li>)}</ul>:<p>Select products above to start.</p>}
-   <p>Estimated subtotal: <strong>{money(total)}</strong>{quoteCount>0&&' + '+quoteCount+' quote-only product(s)'} (before GET and special-order freight).</p>
-   <form onSubmit={submit} style={{display:'grid',gap:12}}>
-    <label>Contact name<input style={field} required minLength={2} maxLength={80} autoComplete="name" disabled={locked} value={name} onChange={e=>setName(e.target.value)}/></label>
-    <label>Business name<input style={field} required minLength={2} maxLength={120} autoComplete="organization" disabled={locked} value={business} onChange={e=>setBusiness(e.target.value)}/></label>
-    <label>Email<input style={field} type="email" required maxLength={254} autoComplete="email" disabled={locked} value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    <label>Pickup/delivery preferences or notes<textarea style={field} maxLength={500} disabled={locked} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
-    <button type="submit" disabled={locked||!selected.length} style={{minHeight:48,background:'#edc781',color:'#161a23',borderRadius:8,fontWeight:700}}>{busy?'Submitting…':receipt?'Request submitted':'Submit dealer order request'}</button>
-    <p role="status">{status}</p>
-    {receipt&&<button type="button" onClick={startAnother} style={{minHeight:44,border:'1px solid #edc781',borderRadius:8,color:'#edc781',background:'transparent'}}>Start another request</button>}
-   </form>
-   <p>Questions? <a style={{color:'#edc781'}} href="mailto:cardnestsupport@gmail.com">Email NestRune</a> · <a style={{color:'#edc781'}} href="tel:+19498786264">(949) 878-6264</a></p>
+  <section id="retail-catalog" className="nr-retail-catalog" aria-labelledby="retail-catalog-title">
+   <div className="nr-retail-section-head">
+    <div><span className="nr-retail-kicker">THE DEALER COLLECTION</span><h2 id="retail-catalog-title">Explore the catalog</h2><p>73 sealed products · Pokémon & One Piece</p></div>
+    <a href="#partner-order" className="nr-retail-outline-button">Review request <span className="nr-retail-count">{itemCount}</span></a>
+   </div>
+   <div className="nr-retail-notice"><span aria-hidden="true">◇</span><p><strong>Quote first, payment later.</strong> Estimates do not guarantee availability. No payment is taken here. No added shipping on in-stock local orders; special-order freight disclosed before approval.</p></div>
+   <div className="nr-retail-filters">
+    <div className="nr-retail-filter-tabs" role="group" aria-label="Filter by game">
+     {games.map(g=><button key={g.name} type="button" aria-pressed={game===g.name} onClick={()=>setGame(g.name)} className={game===g.name?'nr-retail-tab nr-retail-tab-active':'nr-retail-tab'}><span>{g.label}</span><small>{g.count}</small></button>)}
+    </div>
+    <div className="nr-retail-filter-row">
+     <label className="nr-retail-search"><span>Search catalog</span><div className="nr-retail-search-field"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Product name or code"/></div></label>
+     <label className="nr-retail-language"><span>Language</span><select value={language} onChange={e=>setLanguage(e.target.value)}><option value="All">All languages</option>{languages.map(l=><option key={l}>{l}</option>)}</select></label>
+    </div>
+    <div className="nr-retail-results"><span aria-live="polite"><strong>{visible.length}</strong> products <span className="nr-retail-date"> · Nov 23, 2026</span></span><button type="button" className="nr-retail-text-button" aria-pressed={selectedOnly} onClick={()=>setSelectedOnly(v=>!v)}>{selectedOnly?'Show all':'Selected only'} ({selected.length})</button></div>
+   </div>
+   {visible.length===0&&<div className="nr-retail-empty"><span aria-hidden="true">✧</span><h3>No matching products</h3><p>Try another name, product code or filter.</p><button type="button" className="nr-retail-outline-button" onClick={clearFilters}>Clear filters</button></div>}
+   <div className="nr-retail-grid">
+    {visible.map(p=>{
+     const quantity=qty[p.sku]||0;
+     return <article key={p.sku} className={'nr-retail-card '+(p.game==='Pokémon'?'nr-retail-pokemon':'nr-retail-onepiece')+(quantity?' nr-retail-card-selected':'')}>
+      <div className="nr-retail-card-top"><span className="nr-retail-game"><span aria-hidden="true"/>{p.game}</span><small>{p.sku}</small></div>
+      <ProductPhoto sku={p.sku} name={p.name+' · '+p.language+' · '+p.format}/>
+      <div className="nr-retail-card-title"><span className="nr-retail-language-tag">{p.language}</span><h3>{p.name}</h3><p>{p.format}</p></div>
+      <div className="nr-retail-prices">
+       <span className="nr-retail-price-label">Est. dealer</span>
+       <strong className={'nr-retail-price'+(p.dealerCents===null?' nr-retail-quote-price':'')}>{p.dealerCents===null?'Request quote':money(p.dealerCents)}</strong>
+       <div className="nr-retail-price-line"><span>Suggested HI shelf</span><b>{money(p.shelfCents)}</b></div>
+       {p.dealerCents!==null&&<div className="nr-retail-price-line nr-retail-profit"><span>Potential gross profit</span><b>{money(p.shelfCents-p.dealerCents)}</b></div>}
+      </div>
+      <div className="nr-retail-quantity"><label htmlFor={'qty-'+p.sku}>Quantity {quantity>0&&<span>· selected</span>}</label><div className="nr-retail-stepper"><button type="button" aria-label={'Decrease quantity '+p.sku} disabled={locked||quantity===0} onClick={()=>adjustQuantity(p.sku,-1)}>−</button><input id={'qty-'+p.sku} aria-label={'Quantity '+p.sku} type="number" inputMode="numeric" min={0} max={99} step={1} disabled={locked} value={quantity} onChange={e=>setQuantity(p.sku,Number(e.target.value))}/><button type="button" aria-label={'Increase quantity '+p.sku} disabled={locked||quantity>=99} onClick={()=>adjustQuantity(p.sku,1)}>+</button></div></div>
+     </article>;
+    })}
+   </div>
+   <p className="nr-retail-catalog-foot">Catalog dated November 23, 2026 · All amounts USD · GET excluded. Suggested shelf prices are resale guidance, not guaranteed sale prices.</p>
   </section>
+  <section id="partner-order" className="nr-retail-order" aria-labelledby="retail-order-title">
+   <div className="nr-retail-section-head"><div><span className="nr-retail-kicker">YOUR ORDER</span><h2 id="retail-order-title">Review your order request</h2><p>Confirm selections and send us your business details.</p></div><a className="nr-retail-text-button" href="#retail-catalog">Back to catalog ↑</a></div>
+   <div className="nr-retail-order-layout">
+    <div className="nr-retail-order-summary">
+     <div className="nr-retail-summary-title"><h3>Selected inventory</h3><span>{itemCount} units</span></div>
+     {selected.length?<ul className="nr-retail-selected-list">{selected.map(p=><li key={p.sku}><div><small>{p.sku} · {p.language}</small><strong>{p.name}</strong><span>{p.format} × {qty[p.sku]}</span></div><div className="nr-retail-selected-right"><b>{p.dealerCents===null?'Quote':money(p.dealerCents*qty[p.sku])}</b><button type="button" aria-label={'Remove '+p.sku} disabled={locked} onClick={()=>setQuantity(p.sku,0)}>Remove</button></div></li>)}</ul>:<div className="nr-retail-empty-summary"><span aria-hidden="true">◇</span><p>Select products above to start your request.</p></div>}
+     <div className="nr-retail-subtotal"><span>Estimated subtotal</span><strong>{money(total)}</strong>{quoteCount>0&&<p>+ {quoteCount} quote-only product(s)</p>}<small>Before GET and any special-order freight.</small></div>
+    </div>
+    <form onSubmit={submit} className="nr-retail-order-form">
+     <h3>Business details</h3>
+     <label>Contact name<input required minLength={2} maxLength={80} autoComplete="name" disabled={locked} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>
+     <label>Business name<input required minLength={2} maxLength={120} autoComplete="organization" disabled={locked} value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Store or company name"/></label>
+     <label>Email<input type="email" required maxLength={254} autoComplete="email" disabled={locked} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@yourbusiness.com"/></label>
+     <label>Pickup/delivery preferences or notes <span className="nr-retail-optional">Optional</span><textarea maxLength={500} disabled={locked} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Tell us how we can help"/></label>
+     <button type="submit" disabled={locked||!selected.length} className="nr-retail-gold-button nr-retail-submit">{busy?'Submitting…':receipt?'Request submitted':'Submit dealer order request'} <span aria-hidden="true">{receipt?'✓':'→'}</span></button>
+     <p className="nr-retail-form-note">No payment is collected when you submit this request.</p>
+     <p role="status" className={status?'nr-retail-form-status '+(receipt?'nr-retail-success':'nr-retail-error'):'nr-retail-status-empty'}>{status}</p>
+     {receipt&&<button type="button" onClick={startAnother} className="nr-retail-outline-button">Start another request</button>}
+    </form>
+   </div>
+   <div className="nr-retail-contact"><div><span className="nr-retail-kicker">LET'S CONNECT</span><h3>Questions about your order?</h3><p>Reach out directly to NestRune for availability and fulfillment.</p></div><div><a href="mailto:cardnestsupport@gmail.com" className="nr-retail-outline-button">Email NestRune ↗</a><a href="tel:+19498786264" className="nr-retail-text-button">(949) 878-6264</a></div></div>
+  </section>
+  {itemCount>0&&!receipt&&<div className="nr-retail-cart-dock"><div className="nr-retail-cart-inner"><div><span>{selected.length} selected · {itemCount} units</span><strong>{money(total)}{quoteCount>0&&<small> + quotes</small>}</strong></div><a className="nr-retail-gold-button" href="#partner-order">Review request <span aria-hidden="true">→</span></a></div></div>}
  </>;
 }
