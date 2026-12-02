@@ -35,3 +35,30 @@ test('Pokémon cover-art hero, mobile grid and existing quote and tracking links
  assert.match(request,/fetch\('\/api\/support'/);
  assert.match(request,/nestrune:collector-order-request/);
 });
+
+import { marketPrices, marketSource, formatMarketPrice, formatMarketDate, type MarketProduct } from '../app/pokemon-collectibles/market-prices';
+
+test('every listed ETB has a dated market snapshot, exact source and distinct quote action',()=>{
+ const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
+ const titles=['30th Anniversary',...[...page.matchAll(/title:'([^']+)',(?:stock|file):/g)].map(m=>m[1])];
+ assert.equal(titles.length,14);
+ assert.deepEqual(Object.keys(marketPrices).sort(),titles.sort());
+ assert.equal(new Set(Object.values(marketPrices).map(x=>x.productId)).size,14);
+ for(const name of titles as MarketProduct[]){
+  const price=marketPrices[name];
+  assert.ok(Number.isFinite(price.usd)&&price.usd>0);
+  assert.match(price.asOf,/^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(!Number.isNaN(Date.parse(price.asOf)));
+  assert.equal(marketSource(name),'https://ccgindex.com/item/'+price.productId);
+  assert.match(formatMarketPrice(name),/^\$[\d,]+\.\d{2}$/);
+  assert.match(formatMarketDate(name),/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+ }
+ assert.match(page,/<MarketPrice product="30th Anniversary" featured\/>/);
+ assert.equal((page.match(/<MarketPrice product=\{p.title\}\/>/g)||[]).length,2);
+ assert.match(page,/Reference only · quote required/);
+ assert.match(page,/not live quotes or guaranteed selling prices/);
+ assert.match(page,/Hawaiʻi pricing, availability, taxes and shipping may differ/);
+ assert.equal(marketPrices['Evolving Skies'].productId,242443);
+ assert.equal(marketPrices['Temporal Forces'].variant,'Walking Wake');
+ assert.equal(marketPrices['Paradox Rift'].variant,'Roaring Moon');
+});

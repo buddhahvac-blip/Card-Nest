@@ -3,15 +3,16 @@ import type {Metadata} from 'next';
 import ShopTracking from './shop-tracking';
 import OrderRequest from './order-request';
 import './pokemon-collectibles.css';
+import { marketPrices, marketSource, formatMarketPrice, formatMarketDate, type MarketProduct } from './market-prices';
 
 export const metadata:Metadata={title:'Pokémon Elite Trainer Boxes and Sealed TCG | Collector Shop',description:'Explore NestRune’s Pokémon Elite Trainer Box selection in Hawaiʻi. Request stock confirmation, real item photos and a shipping quote before ordering.',alternates:{canonical:'/pokemon-collectibles'},openGraph:{title:'NestRune Pokémon Collector Shop',description:'Sealed Pokémon TCG products from Hawaiʻi. Browse available ETBs and request a confirmed quote.',url:'/pokemon-collectibles'}};
 
 const retailPhoto=(sku:string)=>'/retail-partners/products/'+sku+'.webp';
 const cards=[
- {title:'Destined Rivals',price:'ASK',stock:1,image:retailPhoto('E07')},
- {title:'Prismatic Evolutions',price:'ASK',stock:0,image:retailPhoto('E13')},
- {title:'Surging Sparks',price:'ASK',stock:0,image:retailPhoto('E14')}
-];
+ {title:'Destined Rivals',stock:1,image:retailPhoto('E07')},
+ {title:'Prismatic Evolutions',stock:0,image:retailPhoto('E13')},
+ {title:'Surging Sparks',stock:0,image:retailPhoto('E14')}
+] as const;
 const sourcing=[
  {title:'Pokémon 151',file:'pokemon-151'},
  {title:'Evolving Skies',file:'evolving-skies'},
@@ -23,7 +24,7 @@ const sourcing=[
  {title:'Paradox Rift',file:'paradox-rift'},
  {title:'Silver Tempest',file:'silver-tempest'},
  {title:'Brilliant Stars',file:'brilliant-stars'}
-];
+] as const;
 const email=(name:string)=>'mailto:cardnestsupport@gmail.com?subject='+encodeURIComponent('NestRune collector inquiry: '+name);
 
 function ProductPhoto({name,src,eager=false}:{name:string;src:string;eager?:boolean}){
@@ -31,6 +32,19 @@ function ProductPhoto({name,src,eager=false}:{name:string;src:string;eager?:bool
 }
 function StockBadge({stock}:{stock:number}){
  return <span className={'nr-poke-stock '+(stock?'nr-poke-stock-reported':'nr-poke-stock-restock')}><i aria-hidden="true"/>{stock?stock+' reported':'Sold out · restock'}</span>;
+}
+
+
+function MarketPrice({product,featured=false}:{product:MarketProduct;featured?:boolean}){
+ const reference=marketPrices[product];
+ return <div className={'nr-poke-price nr-poke-market'+(featured?' nr-poke-market-feature':'')}>
+  <small>MARKET PRICE · USD</small>
+  <strong>{formatMarketPrice(product)}</strong>
+  {'variant' in reference&&<span className="nr-poke-market-variant">{reference.variant}</span>}
+  <a className="nr-poke-market-source" href={marketSource(product)} target="_blank" rel="noopener noreferrer" aria-label={'View market price source for '+product}>TCGplayer via CCG Index <span aria-hidden="true">↗</span></a>
+  <time dateTime={reference.asOf}>{formatMarketDate(product)}</time>
+  <span className="nr-poke-market-quote">Reference only · quote required</span>
+ </div>;
 }
 
 export default function CollectorShop(){
@@ -62,16 +76,17 @@ export default function CollectorShop(){
    <section id="pokemon-catalog" className="nr-poke-section" aria-labelledby="pokemon-catalog-title">
     <div className="nr-poke-section-head"><div><span className="nr-poke-kicker">THE COLLECTOR COLLECTION</span><h2 id="pokemon-catalog-title">Elite Trainer Boxes</h2><p>Featured release and more ETBs in the Nest.</p></div><a href="#request-order" className="nr-poke-outline">Request a quote ↗</a></div>
     <div className="nr-poke-notice"><span aria-hidden="true">◇</span><p><strong>Quote first, payment later.</strong> Stock counts are owner-reported as of November 2, 2026 and must be confirmed. Photos are packaging references, not exact inventory. Shipping, taxes and terms are confirmed in writing before payment.</p></div>
+    <div className="nr-poke-market-notice"><strong>Market price guide</strong><p>Dated US market references for sealed, standard English ETBs, not live quotes or guaranteed selling prices. Prices change; Hawaiʻi pricing, availability, taxes and shipping may differ.</p></div>
     <article className="nr-poke-feature">
      <div className="nr-poke-feature-media"><ProductPhoto name="30th Anniversary Elite Trainer Box" src={retailPhoto('E04')} eager/><span className="nr-poke-media-note">Packaging reference · not confirmed stock</span></div>
-     <div className="nr-poke-feature-copy"><span className="nr-poke-kicker">✦ FEATURED · 30TH CELEBRATION</span><h3>30th Anniversary <em>Elite Trainer Box</em></h3><div className="nr-poke-feature-price"><strong>ASK</strong><span>FOR QUOTE</span></div><StockBadge stock={2}/><p>2 ETBs reported on November 2. Please confirm availability and actual item photos before ordering.</p><a className="nr-poke-gold" data-shop-inquiry="30th Anniversary ETB" data-shop-select="30th Anniversary ETB" href="#request-order">Ask about availability <span aria-hidden="true">↗</span></a></div>
+     <div className="nr-poke-feature-copy"><span className="nr-poke-kicker">✦ FEATURED · 30TH CELEBRATION</span><h3>30th Anniversary <em>Elite Trainer Box</em></h3><MarketPrice product="30th Anniversary" featured/><StockBadge stock={2}/><p>2 ETBs reported on November 2. Please confirm availability and actual item photos before ordering.</p><a className="nr-poke-gold" data-shop-inquiry="30th Anniversary ETB" data-shop-select="30th Anniversary ETB" href="#request-order">Ask about availability <span aria-hidden="true">↗</span></a></div>
     </article>
     <div className="nr-poke-subhead"><h3>More ETBs in the Nest</h3><span>Subject to confirmation</span></div>
     <div className="nr-poke-products">{cards.map(p=><article className="nr-poke-card" key={p.title}>
      <div className="nr-poke-card-top"><span>◆ POKÉMON TCG</span><span>ETB</span></div>
      <ProductPhoto src={p.image} name={p.title+' Elite Trainer Box'}/>
      <div className="nr-poke-card-body"><h3>{p.title}</h3><p>Elite Trainer Box · English</p></div>
-     <StockBadge stock={p.stock}/><div className="nr-poke-price"><small>CONFIRMED QUOTE</small><strong>{p.price}</strong></div>
+     <StockBadge stock={p.stock}/><MarketPrice product={p.title}/>
      <a className={p.stock?'nr-poke-gold':'nr-poke-outline'} data-shop-inquiry={p.title} data-shop-select={p.title} href="#request-order">{p.stock?'Request a quote':'Request restock'} <span aria-hidden="true">↗</span></a>
     </article>)}</div>
    </section>
@@ -81,7 +96,7 @@ export default function CollectorShop(){
      <div className="nr-poke-card-top"><span>◆ POKÉMON TCG</span><span>ETB</span></div>
      <ProductPhoto name={p.title+' Elite Trainer Box'} src={'/collector/products/'+p.file+'.webp'}/>
      <div className="nr-poke-card-body"><h3>{p.title}</h3><p>Elite Trainer Box · English</p></div>
-     <StockBadge stock={0}/><a className="nr-poke-outline" data-shop-inquiry={'Restock '+p.title} href={email('Restock request: '+p.title)}>Request restock <span aria-hidden="true">↗</span></a>
+     <StockBadge stock={0}/><MarketPrice product={p.title}/><a className="nr-poke-outline" data-shop-inquiry={'Restock '+p.title} href={email('Restock request: '+p.title)}>Request restock <span aria-hidden="true">↗</span></a>
     </article>)}</div>
     <p className="nr-poke-reference-note">Product images show example packaging; artwork variants may differ. Restock items are not available for immediate purchase.</p>
    </section>

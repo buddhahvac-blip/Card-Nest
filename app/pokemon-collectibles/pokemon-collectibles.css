@@ -121,3 +121,24 @@
  .nr-poke-world{padding:19px}.nr-poke-world-seal{display:none}.nr-poke-extra{grid-template-columns:1fr}.nr-poke-extra section{padding:18px}
 }
 @media(max-width:359px){.nr-poke-brand{font-size:23px}.nr-poke-brand small{font-size:6px}.nr-poke-nav a{padding:9px 6px;font-size:10px}.nr-poke-hero-actions{flex-direction:column}.nr-poke-section-head{flex-wrap:wrap}.nr-poke-card-body h3,.nr-poke-archive-card .nr-poke-card-body h3{font-size:17px}}
+
+/* Dated market references are visually separate from availability and order actions. */
+.nr-poke-market-notice{display:flex;gap:12px;align-items:baseline;padding:0 2px 15px;color:var(--pk-muted);font-size:12px;line-height:1.5}
+.nr-poke-market-notice strong{color:var(--pk-gold);white-space:nowrap;font-size:12px}
+.nr-poke-market{gap:3px;min-width:0}
+.nr-poke-market strong{font-variant-numeric:tabular-nums;font-size:clamp(19px,2.2vw,26px);line-height:1.2;letter-spacing:-.035em}
+.nr-poke-market small{font-size:9px;letter-spacing:.65px}
+.nr-poke-market-source,.nr-poke-market time,.nr-poke-market-variant,.nr-poke-market-quote{font-size:10px;color:var(--pk-muted);line-height:1.4;overflow-wrap:anywhere}
+.nr-poke-market-source{width:fit-content;color:var(--pk-gold);text-decoration:underline!important;text-underline-offset:2px}
+.nr-poke-market-quote{font-weight:700}
+.nr-poke-market-variant{color:#e0d8be}
+.nr-poke-market-feature{margin:10px 0 14px;padding:12px 15px;border:1px solid #a58e5f65;border-radius:10px;background:#091f244d;max-width:360px}
+.nr-poke-market-feature strong{font-size:clamp(29px,4vw,42px)}
+.nr-poke-market-feature small,.nr-poke-market-feature :is(.nr-poke-market-source,time,.nr-poke-market-quote){font-size:12px}
+@media(max-width:740px){
+ .nr-poke-market-notice{display:block;font-size:11px}
+ .nr-poke-market-notice strong{display:block;margin-bottom:3px}
+ .nr-poke-market strong{font-size:clamp(19px,5.3vw,24px)}
+ .nr-poke-market small{font-size:9px;letter-spacing:.3px}
+ .nr-poke-market-feature{max-width:none}.nr-poke-market-feature strong{font-size:34px}
+}
