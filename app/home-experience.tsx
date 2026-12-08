@@ -17,6 +17,17 @@ export default function HomeExperience({go}:Props){
   const leafpaw=seasonCard('emberwing-002');
 
   return <>
+    <section className="cn-brand-banner" aria-label="NestRune Trading Cards and Collectibles">
+      <Image className="cn-brand-banner-art" src="/brand/nestrune-collector-banner.webp" alt="NestRune Trading Cards and Collectibles — gold NR dragon crest, Pokémon TCG and One Piece TCG artwork" width={1600} height={640} sizes="(max-width: 760px) 96vw, (max-width: 1540px) 90vw, 1440px" priority/>
+      <div className="cn-brand-banner-bar">
+        <div><span className="eyebrow">NESTRUNE · A WORLD WORTH COLLECTING</span><strong>Trading cards. Collectibles. Community.</strong></div>
+        <div className="cn-brand-banner-actions">
+          <Link className="cn-secondary-cta" href="/pokemon-collectibles">Pokémon</Link>
+          <Link className="cn-secondary-cta" href="/one-piece-collectibles">One Piece</Link>
+          <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>FREE PACKS <ArrowRight size={16}/></button>
+        </div>
+      </div>
+    </section>
     <section className="cn-world-hero cn-video-hero" aria-labelledby="nestrune-home-title">
       <Image className="cn-world-hero-image cn-world-hero-poster cn-hero-desktop-art" src="https://cdn.openart.ai/openart-uploads/production/attachment-transfers/6df6f2a383e82906d2fc9e00740d10dca412f30a28c80fc46210f7e44932ccf2.png" alt="Two legendary NestRune guardians clash with celestial magic above the Garden of Lands" fill quality={95} priority sizes="100vw"/>
       <Image className="cn-world-hero-image cn-world-hero-poster cn-hero-mobile-art" src="https://cdn.openart.ai/openart-uploads/production/attachment-transfers/50c489599f1858f63ed9794c52abb6d9eda3d71078891d66aa42317fd1df1a42.png" alt="" fill quality={95} sizes="(max-width: 780px) 100vw, 1px" aria-hidden="true"/>
@@ -47,7 +58,7 @@ export default function HomeExperience({go}:Props){
         </div>
       </div>
       <div className="cn-world-caption">
-        <span>✧</span>
+        <Image src="/brand/nestrune-world-logo.webp" alt="NestRune world crest" width={44} height={44} className="cn-world-crest"/>
         <div><strong>THE GARDEN OF LANDS</strong><small>A living world built around your collection.</small></div>
       </div>
     </section>

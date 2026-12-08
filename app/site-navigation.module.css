@@ -1,0 +1,70 @@
+.header{
+  position:sticky;top:0;z-index:75;width:100%;height:auto;min-height:76px;
+  display:flex;align-items:center;flex-wrap:nowrap;justify-content:space-between;
+  gap:clamp(10px,2vw,30px);padding:12px clamp(12px,3vw,48px);
+  background:#071d22f5;border-bottom:1px solid #c7ae7140;backdrop-filter:blur(18px);
+  isolation:isolate;
+}
+.brand{display:flex;align-items:center;gap:10px;flex:none;color:#f5f2e8;
+  font-family:var(--font-world),Georgia,serif;font-size:28px;line-height:1;
+  font-weight:700;text-decoration:none;white-space:nowrap}
+.crest{width:46px;height:46px;object-fit:contain;flex:none}
+.gold{color:#f3cc82}
+.brand small{display:block;font-family:var(--font-sans),sans-serif;font-size:8px;
+  font-weight:700;letter-spacing:.12em;color:#b7c8c4;margin-top:5px}
+.header .nav{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,15px);flex:1;
+  width:auto;order:0;overflow:visible;padding:0;min-width:0}
+.group{position:relative;flex:none}
+.groupButton,.mobileToggle{display:flex;align-items:center;justify-content:center;gap:5px;border:0;
+  background:transparent;color:#e3e9e6;font-family:var(--font-sans),sans-serif;font-size:13px;
+  font-weight:700;white-space:nowrap;padding:12px 7px;min-height:44px;border-radius:7px;cursor:pointer}
+.groupButton:hover,.groupButton.active,.groupButton[aria-expanded=true]{color:#ffda96;background:#ffffff09}
+.rotated{transform:rotate(180deg)}
+.panel{position:absolute;top:calc(100% + 10px);left:0;min-width:230px;max-width:320px;padding:8px;
+  border:1px solid #c7ae7144;border-radius:12px;background:#102b30;
+  box-shadow:0 18px 42px #0007}
+.panel[hidden]{display:none}
+.group:last-child .panel{left:auto;right:0}
+.panel a{display:flex;flex-direction:column;gap:4px;padding:11px 12px;border-radius:7px;
+  color:#f1f1e8;font-weight:600;font-size:14px;line-height:1.4;letter-spacing:0;text-decoration:none}
+.panel a small{font-size:11px;line-height:1.4;color:#a9c1bc;font-weight:500}
+.panel a:hover,.panel a[aria-current=page]{background:#d9b87317;color:#ffda96}
+.actions{display:flex;align-items:center;gap:8px;flex:none}
+.freePacks,.account{display:flex;align-items:center;justify-content:center;gap:7px;
+  font-family:var(--font-sans),sans-serif;min-height:44px;font-size:13px;font-weight:800;
+  text-decoration:none;white-space:nowrap;border-radius:8px;padding:0 12px}
+.freePacks{background:#f1cf87;color:#182822;border:1px solid #f1cf87}
+.freePacks:hover{background:#ffdfa3}
+.account{border:1px solid #c7ae7170;color:#f3e3bc}
+.account:hover,.account[aria-current=page]{background:#ffffff0d;color:#ffda96}
+.header a:focus-visible,.header button:focus-visible{outline:2px solid #ffda96;outline-offset:3px}
+.mobileToggle{display:none}
+@media(max-width:960px){
+  .header{min-height:68px;gap:8px;padding:9px 14px}
+  .brand{font-size:25px;gap:7px}
+  .crest{width:40px;height:40px}
+  .mobileToggle{display:flex;order:3;min-width:44px;padding:0;border:1px solid #c7ae7150}
+  .header .nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;
+    align-items:stretch;justify-content:flex-start;width:100%;max-height:calc(100dvh - 76px);
+    overflow-y:auto;overscroll-behavior:contain;background:#102b30;gap:3px;padding:12px 16px 20px;
+    border-bottom:1px solid #c7ae7150;box-shadow:0 12px 30px #0007}
+  .header .nav.mobileOpen{display:flex}
+  .group{width:100%}
+  .groupButton{width:100%;justify-content:space-between;padding:11px 12px;font-size:15px}
+  .panel,.group:last-child .panel{position:static;width:100%;max-width:none;min-width:0;
+    margin:2px 0 7px;background:#071d2280;border:0;box-shadow:none;padding:4px 6px}
+  .panel a{min-height:44px;justify-content:center}
+  .actions{margin-left:auto}
+}
+@media(max-width:480px){
+  .header{padding:8px 10px;gap:6px}
+  .brand{font-size:22px;gap:5px}
+  .crest{width:32px;height:32px}
+  .brand small{display:none}
+  .actions{gap:5px}
+  .freePacks,.account{padding:0 8px;gap:5px;font-size:12px}
+  .account span{display:none}
+  .account{width:44px}
+  .freePacks svg{display:none}
+}
+@media(max-width:340px){.brand{font-size:19px}.crest{width:28px;height:28px}.header{padding:7px 6px}}

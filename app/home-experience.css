@@ -166,3 +166,21 @@ nav a.active{color:#ffd992}
 .cn-founder-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;min-width:320px}
 @media(max-width:900px){.cn-founder-strip{display:block}.cn-founder-actions{justify-content:flex-start;min-width:0;margin-top:22px}}
 @media(max-width:560px){.cn-founder-strip{padding:28px 22px;border-radius:18px}.cn-founder-actions .cn-primary-cta,.cn-founder-actions .cn-secondary-cta{width:100%}}
+
+/* Original approved print artwork, proportionally resized for the web. */
+.cn-brand-banner{overflow:hidden;border:1px solid #e5cb8e4a;border-radius:18px;
+  background:#0c242b;box-shadow:0 18px 42px #0004;margin-bottom:20px}
+.cn-brand-banner-art{display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:contain;background:#07191f}
+.cn-brand-banner-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:16px clamp(14px,2.5vw,32px);border-top:1px solid #c7ae7140}
+.cn-brand-banner-bar strong{display:block;font:700 clamp(18px,2.1vw,26px) var(--font-world),Georgia,serif;
+  color:#fff2d2;margin-top:4px}
+.cn-brand-banner-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cn-brand-banner-actions .cn-primary-cta,.cn-brand-banner-actions .cn-secondary-cta{min-height:44px;padding:0 13px}
+.cn-world-crest{border-radius:8px;object-fit:contain;flex:none}
+@media(max-width:760px){
+  .cn-brand-banner{border-radius:12px;margin-bottom:12px}
+  .cn-brand-banner-bar{flex-direction:column;align-items:stretch;padding:12px}
+  .cn-brand-banner-actions{display:grid;grid-template-columns:1fr 1fr}
+  .cn-brand-banner-actions .cn-primary-cta{grid-column:1/-1}
+}

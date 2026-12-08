@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {navigationGroups,navigationHome,navigationAccount,navigationPacks} from '../lib/site-navigation';
+
+test('grouped navigation retains existing destinations and new collector entry points',()=>{
+ const items=[navigationHome,navigationAccount,navigationPacks,...navigationGroups.flatMap(g=>g.items)];
+ assert.deepEqual(navigationGroups.map(g=>g.label),['Shop','Hatch Foil Live','Collect & Play','More']);
+ assert.equal(new Set(items.map(i=>i.href)).size,items.length);
+ for(const item of items){
+   const route=item.href.split('#')[0];
+   assert.ok(existsSync('app'+(route==='/'?'':route)+'/page.tsx'),item.href);
+   assert.doesNotMatch(item.href,/^\/admin|#(?:Nest%20Mind|NestForge|Art%20Studio)/);
+ }
+ for(const href of ['/#Explore','/#Season%201','/#Discover','/#My%20Nest','/#packs','/retail-partners','/pokemon-collectibles','/one-piece-collectibles','/play','/live','/live/discover','/live/sellers'])assert.ok(items.some(i=>i.href===href),href);
+ assert.match(items.find(i=>i.href==='/shop')?.note??'',/checkout disabled/);
+ assert.match(items.find(i=>i.href==='/live')?.note??'',/coming soon/);
+});
+
+test('home uses original artwork, preserved links and responsive disclosure menus',()=>{
+ const ui=readFileSync('app/ui.tsx','utf8');
+ const header=readFileSync('app/site-navigation.tsx','utf8');
+ const home=readFileSync('app/home-experience.tsx','utf8');
+ assert.match(ui,/<SiteNavigation page=\{page\} go=\{go\} goPacks=\{goPacks\}/);
+ assert.match(header,/aria-expanded=\{expanded\}/);
+ assert.match(header,/hidden=\{!expanded\}/);
+ assert.match(header,/event.key!=='Escape'/);
+ assert.match(header,/aria-label="My Nest"/);
+ assert.match(home,/nestrune-collector-banner\.webp/);
+ for(const name of ['nestrune-crest.webp','nestrune-world-logo.webp','nestrune-collector-banner.webp']){
+   const bytes=readFileSync('public/brand/'+name);
+   assert.equal(bytes.toString('ascii',0,4),'RIFF');
+   assert.equal(bytes.toString('ascii',8,12),'WEBP');
+   assert.ok(bytes.length < 500_000, name+' is optimized for web');
+ }
+});
