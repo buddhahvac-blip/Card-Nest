@@ -1,14 +1,27 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import LiveRehearsal from './rehearsal';
+import {searchIndexingApproved} from '@/lib/site';
 import styles from './live.module.css';
 
-export const metadata:Metadata={title:'Hatch Foil Live — Rehearsal',description:'Prepare a NestRune live collector show. Local rehearsal only.',robots:{index:false,follow:false}};
+const title='Hatch Foil Live — Collector shows by NestRune';
+const description='Discover Hatch Foil Live, our upcoming live collector experience for trading cards, singles and transparent auctions. Explore the free NestRune beta while shows are in private testing.';
+export const metadata:Metadata={title,description,alternates:{canonical:'/live'},robots:{index:searchIndexingApproved,follow:searchIndexingApproved},openGraph:{title,description,url:'/live',type:'website'},twitter:{card:'summary',title,description}};
 export default function LivePage(){
  return <main className={styles.shell}>
-  <div className={styles.top}><Link href="/">✧ NestRune</Link><span className={styles.badge}>REHEARSAL CONCEPT · NO BROADCAST</span></div>
-  <div className={styles.hero}><span>HATCH FOIL · BY NESTRUNE</span><h1>The Hatchery</h1><p>Prepare your next collector show, test your camera and rehearse a transparent sale of a specific physical item.</p></div>
-  <section className={styles.stage} style={{marginBottom:24}}><h2>Shared practice rooms</h2><p>Invite verified beta collectors to rehearse timed auctions and fixed-price claims. No broadcast or real money.</p><Link href="/live/practice">Open shared practice studio ↗</Link></section><LiveRehearsal/>
-  <p className={styles.footer}>The camera and running order below are local to your browser session. Nothing is published, recorded, purchased or charged. It does not access the live inventory, customer accounts or payments.</p>
+  <header className={styles.top}><Link href="/">✧ NestRune</Link><nav className={styles.discoveryNav} aria-label="Collector navigation"><Link href="/pokemon-collectibles">Pokémon</Link><Link href="/one-piece-collectibles">One Piece</Link><Link href="/join">Join the beta</Link></nav></header>
+  <section className={styles.discoveryHero}>
+   <div className={styles.discoveryCopy}><span className={styles.badge}>COMING SOON · PRIVATE TESTING</span><h1>Hatch Foil <em>Live.</em></h1><p>Meet the cards. Meet the collectors. Experience a new way to discover your next favorite piece, directly inside NestRune.</p><div className={styles.discoveryActions}><Link className={styles.primaryLink} href="/join">Join the free NestRune beta <span aria-hidden="true">→</span></Link><Link className={styles.secondaryLink} href="/pokemon-collectibles">Explore the collector shop</Link></div><small>Public shows and purchases are not available yet. No payment details required to explore the beta.</small></div>
+   <div className={styles.discoveryVisual} aria-label="Illustration of a Hatch Foil stage in preparation"><div className={styles.visualLabel}><span className={styles.offlineDot}/> STUDIO IN PREPARATION</div><div className={styles.visualCards} aria-hidden="true"><i/><i/><i><span>◇</span><b>HATCH<br/>FOIL</b></i></div><div className={styles.visualBottom}><span>THE COLLECTOR'S TABLE</span><strong>Something worth discovering.</strong><small>Illustrative stage · not a live broadcast</small></div></div>
+  </section>
+  <section className={styles.discoverySection} aria-labelledby="show-heading">
+   <span className={styles.kicker}>THE EXPERIENCE</span><h2 id="show-heading">Built around the collector.</h2><p>Our planned live experience brings the host, the cards and the community together.</p>
+   <div className={styles.discoveryGrid}>
+    <article><span>01 / DISCOVER</span><h3>See the cards up close</h3><p>Watch the host showcase specific cards, condition and collecting details.</p></article>
+    <article><span>02 / COLLECT</span><h3>Clear prices. Clear rules.</h3><p>Follow featured items, transparent timed auctions and fixed-price listings once checkout is ready.</p></article>
+    <article><span>03 / CONNECT</span><h3>Be part of the show</h3><p>Join the collector community through moderated live interaction.</p></article>
+   </div>
+  </section>
+  <section className={styles.discoveryBand}><div><span className={styles.kicker}>SHOW SCHEDULE</span><h2>Our first public show is not scheduled yet.</h2><p>Until then, discover Pokémon and One Piece collectibles, or join the NestRune digital card game beta.</p></div><div className={styles.discoveryActions}><Link className={styles.primaryLink} href="/join">Explore free beta access</Link><Link className={styles.secondaryLink} href="/one-piece-collectibles">Browse One Piece</Link></div></section>
+  <footer className={styles.discoveryFoot}><span>Hatch Foil Live · by NestRune</span><Link href="/live/studio">Host rehearsal studio</Link><Link href="/privacy">Privacy</Link></footer>
  </main>
 }

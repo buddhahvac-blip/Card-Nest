@@ -11,6 +11,7 @@ export default function sitemap():MetadataRoute.Sitemap{
   ['/pokemon-collectibles',.95,'weekly'],
   ['/one-piece-collectibles',.9,'weekly'],
   ['/join',.95,'weekly'],
+  ['/live',.85,'weekly'],
   ['/digital-card-game',.95,'weekly'],
   ['/season-one',.9,'weekly'],
   ['/play',.9,'weekly'],

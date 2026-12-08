@@ -64,6 +64,11 @@ export default function HomeExperience({go}:Props){
       </div>
     </section>
 
+    <section className="cn-founder-strip" aria-label="Hatch Foil Live">
+      <div><span className="eyebrow">HATCH FOIL LIVE · COMING SOON</span><h2>A new way to collect, together.</h2><p>Discover our upcoming live collector shows, meet the cards and explore the Hatch Foil experience. Public shows are still in private testing.</p></div>
+      <div className="cn-founder-actions"><Link className="cn-primary-cta" href="/live">DISCOVER HATCH FOIL LIVE <ArrowRight size={17}/></Link></div>
+    </section>
+
     <section className="cn-path-section" id="nestrune-paths" aria-labelledby="choose-journey-title">
       <div className="cn-section-intro">
         <span className="eyebrow">CHOOSE YOUR JOURNEY</span>

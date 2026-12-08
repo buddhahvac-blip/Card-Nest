@@ -6,6 +6,7 @@ import type {RoomCommand} from '@/lib/live-room';
 import {priceCents} from '@/lib/live-rehearsal';
 import styles from '../live.module.css';
 import VideoPilot from './video-pilot';
+import ChatPilot from './chat-pilot';
 
 const money=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const api='/api/live/practice';
@@ -77,7 +78,7 @@ export default function PracticeRoom(){
  const next=active?nextPracticeBid(active):null;
  const seconds=active?.ends_at?Math.max(0,Math.ceil((Date.parse(active.ends_at)-now)/1000)):0;
  if(access==='loading')return <p role="status">Checking shared practice availability…</p>;
- if(access==='disabled')return <section className={styles.stage}><h2>Shared rooms are not enabled yet.</h2><p>Use the local camera and running order rehearsal while the shared test environment is prepared.</p><Link href="/live">Return to local rehearsal ↗</Link></section>;
+ if(access==='disabled')return <section className={styles.stage}><h2>Shared rooms are not enabled yet.</h2><p>Use the local camera and running order rehearsal while the shared test environment is prepared.</p><Link href="/live/studio">Return to local rehearsal ↗</Link></section>;
  if(access==='signin')return <section className={styles.stage}><h2>Verified beta account required</h2><p>Sign in, then reopen the shared practice room link.</p><Link href="/auth">Sign in ↗</Link></section>;
  if(access==='error')return <p role="alert">The practice service could not be reached. Reload to try again.</p>;
  if(!view)return <section className={styles.workspace}>
@@ -100,7 +101,7 @@ export default function PracticeRoom(){
      <p className={styles.note}>Server clock controls closing. Timer display is approximate. No orders or charges.</p></>:<p>No active lot. {view.status==='ended'?'This rehearsal is over.':'Waiting for the host.'}</p>}
     </div>
    </div>
-   <div className={styles.queue}>
+   <div className={styles.roomSidebar}><ChatPilot key={view.id} room={view.id}/><div className={styles.queue}>
     <span>{view.isHost?'HOST CONTROLS':'SHOW RUNNING ORDER'}</span><h2>Practice lots</h2>
     {view.isHost&&view.status!=='ended'&&<>
      <div className={styles.actions}>{view.status==='scheduled'&&<button disabled={pending||!!connection} onClick={()=>command({action:'begin',room:view.id})}>Start practice show</button>}<button disabled={pending||!!connection} onClick={()=>command({action:'end',room:view.id})}>End practice show</button></div>
@@ -113,7 +114,7 @@ export default function PracticeRoom(){
      </form>
     </>}
     <ol className={styles.lots}>{view.lots.map(l=><li key={l.id}><div><strong>{l.name}</strong><small>{l.kind} · {money(l.high_cents??l.start_cents)} · {l.status}{l.yourHighBid&&(l.status==='complete'?' · Your practice result':l.status==='active'?' · Your bid leading':'')}</small></div>{view.isHost&&l.status==='queued'&&view.status==='rehearsing'&&<button disabled={pending||!!connection||!!active} onClick={()=>command({action:'feature',room:view.id,lot:l.id})}>Feature</button>}</li>)}</ol>
-   </div>
+   </div></div>
   </section>
  </>
 }
