@@ -26,7 +26,8 @@ export default function JoinBeta(){
     <span><ShieldCheck size={14}/> No paid advantage</span>
    </div>
    <div className="cn-hero-actions" style={{marginTop:24}}>
-    <Link className="cn-primary-cta" href="/auth">CREATE FREE BETA ACCOUNT <ArrowRight size={17}/></Link>
+    <Link className="cn-primary-cta" href="/auth?mode=signup&next=packs">CREATE FREE BETA ACCOUNT <ArrowRight size={17}/></Link>
+    <Link className="cn-secondary-cta" href="/#packs">EXPLORE FREE PACKS</Link>
     <Link className="cn-secondary-cta" href="/play">TRY A PRACTICE BATTLE</Link>
    </div>
    <p className="disclaimer" style={{marginTop:22}}>Beta rewards have no cash value. Real-money purchases remain disabled during this test phase. Search indexing is intentionally off while the first collector wave tests the experience.</p>

@@ -73,7 +73,7 @@ test('discovery links use approved index policy and keep private rehearsal route
  assert.match(page,/index:searchIndexingApproved/);
  assert.match(page,/href="\/join"/);
  assert.match(sitemap,/\['\/live',/);
- assert.doesNotMatch(sitemap,/\/live\/(practice|studio|sellers)/);
+ assert.doesNotMatch(sitemap,/\/live\/(practice|studio|sellers|discover)/);
  assert.match(robots,/\/live\/studio/);
  assert.match(robots,/\/live\/practice/);
 });
