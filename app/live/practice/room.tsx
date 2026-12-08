@@ -5,6 +5,7 @@ import {nextPracticeBid,type RoomView} from '@/lib/live-room-view';
 import type {RoomCommand} from '@/lib/live-room';
 import {priceCents} from '@/lib/live-rehearsal';
 import styles from '../live.module.css';
+import VideoPilot from './video-pilot';
 
 const money=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const api='/api/live/practice';
@@ -91,8 +92,8 @@ export default function PracticeRoom(){
   {error&&<p role="alert" className={styles.warning}>{error}</p>}
   <section className={styles.workspace}>
    <div className={styles.stage}>
-    <div className={styles.screen}><div className={styles.empty}><span className={styles.emblem}>◇</span><strong>Shared practice stage</strong><small>Video broadcast is not connected.</small></div></div>
-    <div className={styles.feature}><span>FEATURED PRACTICE LOT</span>
+    <div className={styles.showStage}>{view.status==='rehearsing'?<VideoPilot key={view.id} room={view.id} host={view.isHost}/>:<div className={styles.screen}><div className={styles.empty}><span className={styles.emblem}>◇</span><strong>{view.status==='ended'?'Show ended':'Waiting for the host'}</strong><small>Camera off</small></div></div>}</div>
+    <div className={styles.feature}><span>ON THE HATCH FOIL TABLE · FEATURED LOT</span>
      {active?<><h2>{active.name}</h2><p>{active.kind==='auction'?'Timed auction rehearsal':'Fixed-price claim rehearsal'}</p><p className={styles.clock} aria-label="Approximate seconds remaining">{seconds}s</p><p>{active.high_cents===null?'Opening practice price':'Current practice bid'} · <strong>{money(active.high_cents??active.start_cents)}</strong></p>{active.yourHighBid&&<p>Your practice bid is currently leading.</p>}
      {!view.isHost&&next!==null&&<button disabled={pending||!!connection||seconds===0||view.status!=='rehearsing'} onClick={placeBid}>{active.kind==='fixed'?'Practice claim':'Practice bid'} · {money(next)}</button>}
      {view.isHost&&<button disabled={pending||!!connection} onClick={()=>command({action:'pass',room:view.id,lot:active.id})}>Pass lot (practice only)</button>}

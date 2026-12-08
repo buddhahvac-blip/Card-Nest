@@ -1,0 +1,57 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+import {changeVideo,videoStatus,videoCommand,videoPilotEnabled} from '../lib/live-video';
+import {changeRoom} from '../lib/live-room';
+const pg=new PGlite();
+const run:any=(fn:any)=>pg.transaction(async tx=>fn({query:async(sql:string,params:any[]=[])=>{const r=await tx.query(sql,params);return {rows:r.rows,rowCount:r.rows.length||r.affectedRows||0}}}));
+before(async()=>{await pg.exec('CREATE SCHEMA cardnest_v1; SET search_path=cardnest_v1,public;');for(const f of ['0014_live_rehearsals.sql','0015_live_video_pilot.sql'])await pg.exec(readFileSync('drizzle/'+f,'utf8'))});
+after(()=>pg.close());
+const host={userId:'founder',host:true},viewer={userId:'viewer-a',host:false},other={userId:'viewer-b',host:false};
+const offer='v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=recvonly\r\n',answer='v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=sendonly\r\n';
+test('video pilot is independently opt-in and strictly validates signaling types',()=>{
+ assert.equal(videoPilotEnabled({}),false);assert.equal(videoPilotEnabled({HATCH_FOIL_VIDEO_PILOT_ENABLED:'true'}),false);
+ assert.equal(videoPilotEnabled({HATCH_FOIL_VIDEO_PILOT_ENABLED:'true',HATCH_FOIL_PRACTICE_ENABLED:'true'}),true);
+ const cmd={action:'offer',room:randomUUID(),generation:randomUUID(),peer:randomUUID(),sdp:offer};
+ assert.equal(videoCommand.safeParse(cmd).success,true);assert.equal(videoCommand.safeParse({...cmd,sdp:offer+'m=application'}).success,false);
+ assert.equal(videoCommand.safeParse({...cmd,payment:true}).success,false);
+});
+test('host-only video, private peer signaling, three-viewer cap, lease expiry and room shutdown',async()=>{
+ const room=(await changeRoom(host,{action:'create',title:'Video pilot'},run)).id;
+ await assert.rejects(changeVideo(host,{action:'start',room},run),/Start the practice/);
+ await changeRoom(host,{action:'begin',room},run);
+ await assert.rejects(changeVideo(viewer,{action:'start',room},run),/Only the room host/);
+ const start=await changeVideo(host,{action:'start',room},run);assert.equal(start.active,true);
+ const generation=(start as any).generation,peer=randomUUID();
+ await assert.rejects(changeVideo(host,{action:'start',room},run),/Another host/);
+ assert.equal((await videoStatus(viewer,room,run)).active,true);
+ const cmd={action:'offer' as const,room,generation,peer,sdp:offer};
+ await changeVideo(viewer,cmd,run);await changeVideo(viewer,cmd,run);
+ await assert.rejects(changeVideo(host,cmd,run),/separate verified/);
+ await assert.rejects(changeVideo(other,{action:'answer',room,generation,peer,sdp:answer},run),/Only the room host/);
+ const signals=await changeVideo(host,{action:'hostPoll',room,generation},run) as any;
+ assert.deepEqual(signals.peers,[{id:peer,offer,answered:false}]);
+ await changeVideo(host,{action:'answer',room,generation,peer,sdp:answer},run);
+ assert.equal((await changeVideo(other,{action:'viewerPoll',room,generation,peer},run)).active,false);
+ assert.equal((await changeVideo(viewer,{action:'viewerPoll',room,generation,peer},run) as any).answer,answer);
+ assert.equal(JSON.stringify(await videoStatus(other,room,run)).includes('SDP'),false);
+ const bPeer=randomUUID(),cPeer=randomUUID();
+ await changeVideo(other,{...cmd,peer:bPeer},run);
+ await changeVideo({userId:'viewer-c',host:false},{...cmd,peer:cPeer},run);
+ await assert.rejects(changeVideo({userId:'viewer-d',host:false},{...cmd,peer:randomUUID()},run),/at most three/);
+ await changeVideo(other,{action:'leave',room,generation,peer},run); // cannot remove viewer A
+ assert.equal((await changeVideo(viewer,{action:'viewerPoll',room,generation,peer},run)).active,true);
+ await changeVideo(other,{action:'leave',room,generation,peer:bPeer},run);
+ await changeVideo({userId:'viewer-d',host:false},{...cmd,peer:randomUUID()},run);
+ await pg.query("UPDATE live_video_sessions SET expires_at=clock_timestamp()-interval '1 second' WHERE room_id=$1",[room]);
+ assert.equal((await videoStatus(viewer,room,run)).active,false);
+ assert.equal((await pg.query<any>('SELECT count(*)::int AS count FROM live_video_peers')).rows[0].count,0);
+ const second=await changeVideo(host,{action:'start',room},run) as any;
+ assert.notEqual(second.generation,generation);
+ assert.equal((await changeVideo(host,{action:'stop',room,generation},run)).active,false); // stale session cannot stop new one
+ assert.equal((await videoStatus(viewer,room,run)).active,true);
+ await changeRoom(host,{action:'end',room},run);
+ assert.equal((await videoStatus(viewer,room,run)).active,false);
+});
