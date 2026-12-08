@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {featureLot,finishLot,priceCents,simulateBid,type RehearsalLot} from '../lib/live-rehearsal';
+const fixture=():RehearsalLot[]=>[{id:'a',name:'Exact card',kind:'auction',startCents:500,bidCents:null,status:'queued'},{id:'b',name:'Exact box',kind:'fixed',startCents:2000,bidCents:null,status:'queued'}];
+test('rehearsal validates dollar amounts exactly',()=>{assert.equal(priceCents('5.09'),509);for(const p of ['','0','1.001','-1','1e2','100000','NaN'])assert.equal(priceCents(p),null)});
+test('only one feature, no fixed-item bid and no bid without a featured auction',()=>{const initial=fixture();assert.deepEqual(simulateBid(initial,'a'),initial);const active=featureLot(initial,'a');assert.deepEqual(featureLot(active,'b'),active);assert.deepEqual(simulateBid(active,'b'),active);const bid=simulateBid(active,'a');assert.equal(bid[0].bidCents,500);assert.equal(simulateBid(bid,'a')[0].bidCents,600);assert.equal(finishLot(active,'a')[0].status,'featured');assert.equal(finishLot(bid,'a')[0].status,'complete');assert.equal(simulateBid(finishLot(bid,'a'),'a')[0].bidCents,500)});
+test('pass without a simulated bid; fixed price completes without a bid',()=>{const passed=finishLot(featureLot(fixture(),'a'),'a',true);assert.equal(passed[0].status,'passed');assert.equal(finishLot(featureLot(passed,'b'),'b')[1].status,'complete')});
