@@ -4,7 +4,7 @@ import {packCardAvailable} from './release';
 
 export type StoreCard={id:string;rarity:string;status:string;release_status:string;is_collectible:boolean;is_pack_eligible:boolean;art:string|null;art_status:string};
 export type StorePack={id:string;name:string;count:number;price_cents:number;currency:string;sale_enabled:boolean;drop_version:string;drops:{card:string;weight:number}[]};
-export type PackCatalog={paymentsEnabled:boolean;paymentMode:string;packs:StorePack[];cards:StoreCard[];commonSupply?:{capActive:boolean;remaining:number;commonPullCap:number}};
+export type PackCatalog={paymentsEnabled:boolean;paymentMode:string;publicSignupsEnabled?:boolean;packs:StorePack[];cards:StoreCard[];commonSupply?:{capActive:boolean;remaining:number;commonPullCap:number}};
 export const packHero={src:'/art/nestrune-pack-hero.webp',width:1672,height:941};
 const rarityOrder=['common','uncommon','rare','epic','ultra','legendary'];
 export function storefrontPacks(store:PackCatalog|null){
@@ -29,4 +29,10 @@ export function storefrontPacks(store:PackCatalog|null){
 export function checkoutRequest(packId:string,requestKey:string){
  if(!packDefinitions.some(p=>p.id===packId))throw Error('Unknown pack');
  return {pack:packId,requestKey};
+}
+
+/** Count actual distinct, eligible cards across currently available free packs. */
+export function freePoolCount(store:PackCatalog|null){
+ const available=new Set(storefrontPacks(store).filter(p=>p.freeAvailable).map(p=>p.id));
+ return new Set(store?.packs.filter(p=>available.has(p.id)).flatMap(p=>p.drops.filter(d=>d.weight>0).map(d=>d.card))??[]).size;
 }

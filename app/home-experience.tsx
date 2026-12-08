@@ -28,12 +28,12 @@ export default function HomeExperience({go}:Props){
         <p>Step into the Garden of Lands, discover original Guardians, grow a collection that feels personal, and bring your favorites into fast strategic Nest Battles.</p>
         <div className="cn-hero-actions">
           <button className="cn-primary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD <ArrowRight size={17}/></button>
-          <button className="cn-secondary-cta" onClick={()=>scrollTo('packs')}>OPEN A PACK</button>
+          <button className="cn-secondary-cta" onClick={()=>scrollTo('packs')}>OPEN A FREE PACK</button>
           <Link className="cn-text-cta" href="/play">TRY NEST BATTLES ↗</Link>
         </div>
         <div className="cn-hero-proof" aria-label="NestRune Season One overview">
           <span><strong>369</strong> Season One Guardians</span>
-          <span><strong>21</strong> Founding Guardians live</span>
+          <span><strong>21</strong> Founding Guardians</span>
           <span><strong>1</strong> connected world</span>
         </div>
       </div>

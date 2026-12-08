@@ -6,6 +6,7 @@ import {drawCards} from './draw';
 import {RequestError} from './http';
 import {enforcePreviewCommonSupply} from './release-supply';
 import {isPreviewCollectible,packDefinitions,previewDropVersion,previewPackDrops} from './catalog';
+import {previewGrantKey} from './free-pack';
 import commonMasterArt from '../data/common-master-art.json';
 
 export async function ensureUser(c:PoolClient,id:string){await c.query('INSERT INTO users(id) VALUES($1) ON CONFLICT DO NOTHING',[id])}
@@ -24,7 +25,7 @@ export async function openEntitlement(userId:string,entitlementId:string,run=tra
 
 async function grantPreviewWithKey(userId:string,pack:string,key:string,run=transaction){return run(async c=>{await ensureUser(c,userId);const previewPack=(await c.query('SELECT id,drop_version,sale_enabled,drops,season_id FROM packs WHERE id=$1 FOR SHARE',[pack])).rows[0];if(!previewPack||previewPack.sale_enabled||!previewPack.drop_version.startsWith('preview-'))throw new RequestError('Free preview is not available for this pack',409);const current=packDefinitions.some(x=>x.id===pack);const drops=current?await currentPreviewDrops(c,pack,previewPack.season_id):previewPack.drops;const candidates=await c.query('SELECT id,status,release_status,is_collectible,is_pack_eligible,art,art_status FROM cards WHERE id=ANY($1::text[]) AND season_id=$2',[drops.map((d:any)=>d.card),previewPack.season_id]);const complete=candidates.rowCount===new Set(drops.map((d:any)=>d.card)).size;const invalid=current?candidates.rows.some(card=>!previewCardAvailable(card)):candidates.rows.some(card=>!packCardAvailable(card,false));if(!complete||invalid)throw new RequestError('Saved preview draws are paused while Season One art is under review',409);await c.query('INSERT INTO entitlements(id,user_id,pack_id,grant_key) VALUES($1,$2,$3,$4) ON CONFLICT(grant_key) DO NOTHING',[randomUUID(),userId,pack,key]);return (await c.query('SELECT id FROM entitlements WHERE grant_key=$1',[key])).rows[0].id as string})}
 
-export async function grantPreview(userId:string,pack:string,run=transaction){const current=packDefinitions.some(x=>x.id===pack);const key=current?'preview:'+previewDropVersion+':'+userId+':'+pack:'preview:'+userId+':'+pack;return grantPreviewWithKey(userId,pack,key,run)}
+export async function grantPreview(userId:string,pack:string,run=transaction){return grantPreviewWithKey(userId,pack,previewGrantKey(userId,pack),run)}
 export async function grantDungeonReward(userId:string,pack:string,claimId:string,run=transaction){if(!/^[0-9a-f-]{36}$/i.test(claimId))throw new RequestError('Invalid dungeon reward',400);return grantPreviewWithKey(userId,pack,'dungeon:'+userId+':'+claimId,run)}
 export type PaidSession={id:string;payment_status:string;mode:string|null;amount_total:number|null;currency:string|null;client_reference_id:string|null;metadata:Record<string,string>|null;payment_intent:string|null};
 

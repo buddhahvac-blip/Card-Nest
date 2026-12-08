@@ -5,6 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {fulfillSession,openEntitlement,grantPreview,grantDungeonReward,type PaidSession} from '../lib/commerce';
 import {drawCards} from '../lib/draw';
 import Stripe from 'stripe';
+import {previewCollectibleIds,previewDropVersion} from '../lib/catalog';
+import {freePackStatusRequest} from '../lib/free-pack';
 const pg=new PGlite();
 const run:any=(fn:any)=>pg.transaction(async tx=>fn({query:async(text:string,params:any[]=[])=>{const r=await tx.query(text,params);return {rows:r.rows,rowCount:r.rows.length||r.affectedRows||0}}}));
 before(async()=>{await pg.exec(readFileSync('drizzle/0000_supreme_nekra.sql','utf8'));await pg.exec(readFileSync('drizzle/0001_fresh_valeria_richards.sql','utf8'));await pg.exec(readFileSync('drizzle/0007_release_supply_control.sql','utf8'));await pg.exec("SET search_path=cardnest_v1,public; INSERT INTO seasons VALUES('s','Test',2,'preview'); INSERT INTO cards(id,season_id,number,name,family,rarity,lore,status) VALUES('a','s',1,'A','Bloom','common','Test','preview'),('b','s',2,'B','Tide','common','Test','preview'); UPDATE cards SET art='/fixture.webp',release_status='released',is_collectible=true,is_pack_eligible=true,art_status='live'; INSERT INTO packs(id,season_id,name,count,drop_version,drops,price_cents,stripe_price_id) VALUES('test','s','Test',3,'preview-equal-v1','[{\"card\":\"a\",\"weight\":1},{\"card\":\"b\",\"weight\":1}]',299,'price_test'); INSERT INTO users(id) VALUES('u'),('other'); INSERT INTO purchases(id,user_id,pack_id,amount,currency,price_id,request_key) VALUES('order','u','test',299,'usd','price_test','request');")});
@@ -22,3 +24,21 @@ test('drop configuration validates weights and deterministic boundaries',()=>{as
 test('Stripe rejects changed payloads and invalid signatures',()=>{const stripe=new Stripe('sk_test_fixture'),payload=JSON.stringify({id:'evt_fixture',object:'event'}),secret='whsec_test_fixture';const header=stripe.webhooks.generateTestHeaderString({payload,secret});assert.equal(stripe.webhooks.constructEvent(payload,header,secret).id,'evt_fixture');assert.throws(()=>stripe.webhooks.constructEvent(payload+' ',header,secret));assert.throws(()=>stripe.webhooks.constructEvent(payload,'bad',secret))});
 
 test('a sale-enabled pack cannot be claimed through the free preview endpoint',async()=>{await pg.exec("UPDATE packs SET sale_enabled=true WHERE id='test'");await assert.rejects(grantPreview('other','test',run));await pg.exec("UPDATE packs SET sale_enabled=false WHERE id='test'")});
+
+test('new collector free pack is saved once and status supports replay without a second award',async()=>{
+ await pg.exec("INSERT INTO seasons VALUES('free-season','Free beta',369,'preview')");
+ for(const [i,id] of previewCollectibleIds.entries())await pg.query("INSERT INTO cards(id,season_id,number,name,family,rarity,lore,status,art,release_status,is_collectible,is_pack_eligible,art_status) VALUES($1,'free-season',$2,$1,'Bloom','common','Test','preview','/fixture.webp','preview',true,true,'live')",[id,i+1]);
+ await pg.query("INSERT INTO packs(id,season_id,name,count,drop_version,drops,price_cents,stripe_price_id) VALUES('hatchling','free-season','Hatchling',1,$1,$2,199,'price_fixture')",[previewDropVersion,JSON.stringify(previewCollectibleIds.map(card=>({card,weight:1})))]);
+ const user='new-collector',id=await grantPreview(user,'hatchling',run),q=freePackStatusRequest(user);
+ let rows=(await pg.query<any>(q.sql,q.params)).rows;
+ assert.equal(rows.length,1);assert.equal(rows[0].status,'unopened');assert.equal(rows[0].opening,null);
+ const first=await openEntitlement(user,id,run);
+ assert.equal(await grantPreview(user,'hatchling',run),id);
+ const replay=await openEntitlement(user,id,run);
+ assert.equal(first.id,replay.id);assert.deepEqual(first.cards,replay.cards);
+ rows=(await pg.query<any>(q.sql,q.params)).rows;
+ assert.equal(rows[0].status,'opened');assert.equal(rows[0].opening.id,first.id);assert.deepEqual(rows[0].opening.cards,first.cards);
+ const saved=(await pg.query<any>("SELECT card FROM copies WHERE user_id=$1",[user])).rows;
+ assert.deepEqual(saved.map((r:any)=>r.card),first.cards);
+ const other=freePackStatusRequest('other');assert.deepEqual((await pg.query<any>(other.sql,other.params)).rows,[]);
+});

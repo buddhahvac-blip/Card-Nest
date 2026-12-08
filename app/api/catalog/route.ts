@@ -29,6 +29,6 @@ export async function GET(){
    const currentPreview=!pack.sale_enabled&&pack.drop_version.startsWith('preview-')&&packDefinitions.some(def=>def.id===pack.id);
    return currentPreview?{...pack,drop_version:previewDropVersion,drops:previewPackDrops(pack.id,uploadedEligible)}:pack;
   });
-  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady,paymentMode:payment.mode,plannedTotal:369});
+  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady,paymentMode:payment.mode,plannedTotal:369,publicSignupsEnabled:process.env.PUBLIC_SIGNUPS_ENABLED==='true'});
  }catch(e){return failure(e)}
 }

@@ -2,14 +2,16 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowRight,Leaf,Gem,Shield,Crown} from 'lucide-react';
-import {storefrontPacks,checkoutRequest,type PackCatalog} from '@/lib/pack-store';
+import {storefrontPacks,checkoutRequest,freePoolCount,type PackCatalog} from '@/lib/pack-store';
+import {freePackAction,type FreePackClaim} from '@/lib/free-pack';
 import PackArtwork from './pack-artwork';
 const icons={hatchling:Leaf,nest:Gem,guardian:Shield,royal:Crown};
 
-export default function PackStore({busy,onPreview,onFree}:{busy:boolean;onPreview:(pack:string)=>void;onFree:(pack:string)=>void}){
+export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedIn,accountReady,claims}:{busy:boolean;onPreview:(pack:string)=>void;onFree:(pack:string)=>void;onOpen:(id:string)=>void;onReplay:(opening:NonNullable<FreePackClaim['opening']>)=>void;signedIn:boolean;accountReady:boolean;claims:FreePackClaim[]}){
  const [store,setStore]=useState<PackCatalog|null>(null),[error,setError]=useState(''),[pending,setPending]=useState<string|null>(null),[loadFailed,setLoadFailed]=useState(false);
- useEffect(()=>{const controller=new AbortController();fetch('/api/catalog',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Availability unavailable');return r.json()}).then(d=>{if(!Array.isArray(d.packs)||!Array.isArray(d.cards))throw Error('Invalid catalog');setStore(d)}).catch(e=>{if(e.name!=='AbortError')setLoadFailed(true)});return()=>controller.abort()},[]);
- const packs=storefrontPacks(store);
+ const claimState=claims.map(c=>c.pack+':'+c.status).join('|');
+ useEffect(()=>{const controller=new AbortController();fetch('/api/catalog',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Availability unavailable');return r.json()}).then(d=>{if(!Array.isArray(d.packs)||!Array.isArray(d.cards))throw Error('Invalid catalog');setStore(d)}).catch(e=>{if(e.name!=='AbortError')setLoadFailed(true)});return()=>controller.abort()},[claimState]);
+ const packs=storefrontPacks(store),poolCount=freePoolCount(store);
  async function buy(id:string){
   if(!packs.find(p=>p.id===id)?.canCheckout)return;
   setPending(id);setError('');
@@ -21,18 +23,20 @@ export default function PackStore({busy,onPreview,onFree}:{busy:boolean;onPrevie
   }catch(e){setError(e instanceof Error?e.message:'Checkout is unavailable.')}finally{setPending(null)}
  }
  return <section id="packs" className="integrated-pack-store" aria-labelledby="pack-store-title">
-  <div className="pack-store-heading"><span className="eyebrow">SEASON ONE · THE FIRST FLIGHT</span><h1 id="pack-store-title">A World Worth Collecting.</h1><p>Choose your pack. Meet a new friend. Find your place in the Garden of Lands.</p><span className="store-beta-state">{store?.paymentsEnabled?store.paymentMode==='live'?'Secure digital pack checkout':'Test checkout only — no real purchases':'Founding Flight beta · 21-card pull pool live'}</span></div>
-  <PackArtwork hero/>
+  <div className="pack-store-heading"><span className="eyebrow">SEASON ONE · THE FIRST FLIGHT</span><h1 id="pack-store-title">A World Worth Collecting.</h1><p>Choose your pack. Meet a new friend. Find your place in the Garden of Lands.</p><span className="store-beta-state">{store?.paymentsEnabled?store.paymentMode==='live'?'Secure digital pack checkout':'Test checkout only — no real purchases':poolCount?`${poolCount} eligible Guardians in the free beta pool`:'Founding Flight beta · free availability shown below'}</span></div>
+  <div className="panel" style={{margin:"0 20px 20px",textAlign:"center"}}><h2>Your first flight starts here.</h2><p>Choose an available free pack, reveal your Guardians, and keep them in My Nest. No payment details required.</p>{!accountReady?<p role="status">Checking your account…</p>:!signedIn?<div className="actions" style={{justifyContent:"center"}}>{store?.publicSignupsEnabled&&<Link className="gold" href="/auth?mode=signup&next=packs">Create free account</Link>}<Link className="outline" href="/auth?next=packs">Sign in</Link></div>:<p>Already signed in. Your claimed packs are marked below.</p>}{store&&!store.publicSignupsEnabled&&!signedIn&&<p>New account registration is currently paused. Animation previews are still available.</p>}</div><PackArtwork hero/>
   <div className="store-garden-title"><span>✧</span> GARDEN OF LANDS <span>✧</span></div>
-  <div className="store-product-grid">{packs.map(p=>{const Icon=icons[p.id as keyof typeof icons];return <article key={p.id} data-pack-id={p.id} className={`store-product store-${p.id}`}>
+  <div className="store-product-grid">{packs.map(p=>{const Icon=icons[p.id as keyof typeof icons];const claim=claims.find(c=>c.pack===p.id);const next=freePackAction({claim,available:p.freeAvailable,signedIn,signupsEnabled:!!store?.publicSignupsEnabled});return <article key={p.id} data-pack-id={p.id} className={`store-product store-${p.id}`}>
    <div className="store-mobile-art"><PackArtwork packId={p.id}/></div><div className="store-product-body"><div className="store-pack-icon"><Icon size={25}/></div><span className="store-pack-tag">{p.tag}</span><h2>{p.name}</h2><p className="store-pack-description">{p.description}</p><dl><div><dt>Cards per pack</dt><dd>{p.count}</dd></div><div><dt>{p.rarityLabel}</dt><dd>{p.rarities}</dd></div></dl>
-   {p.price?<p className="store-price">{p.price}{p.mode==='test'?' · test mode':''}</p>:<p className="store-price muted">Pricing available at launch</p>}
-   <button className="store-buy" disabled={busy||!!pending||!p.canCheckout} onClick={()=>buy(p.id)} data-checkout-pack={p.id}>{pending===p.id?'OPENING CHECKOUT…':p.canCheckout?`${p.mode==='live'?'BUY':'TEST CHECKOUT —'} ${p.name.toUpperCase()}`:`COMING SOON — ${p.name.toUpperCase()}`}<ArrowRight size={18}/></button>
+   {p.freeAvailable||claim?.opening?<p className="store-price">Free beta</p>:p.price?<p className="store-price">{p.price}{p.mode==='test'?' · test mode':''}</p>:<p className="store-price muted">Pricing available at launch</p>}
+   {!accountReady?<button className="store-buy" disabled>CHECKING ACCOUNT…</button>:next==='replay'&&claim?.opening?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onReplay(claim.opening!)}>REPLAY SAVED PACK <ArrowRight size={18}/></button>:next==='open'&&claim?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onOpen(claim.entitlementId)}>OPEN YOUR SAVED PACK <ArrowRight size={18}/></button>:next==='claim'?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onFree(p.id)}>CLAIM FREE PACK <ArrowRight size={18}/></button>:next==='signup'||next==='signin'?<Link className="store-buy" href={next==='signup'?'/auth?mode=signup&next=packs':'/auth?next=packs'}>{next==='signup'?'JOIN TO CLAIM FREE PACK':'SIGN IN TO CLAIM'} <ArrowRight size={18}/></Link>:p.canCheckout?null:<button className="store-buy" disabled>FREE OPENING UNAVAILABLE</button>}
+   {p.canCheckout&&<button className={next==='unavailable'?'store-buy':'outline'} disabled={busy||!!pending} onClick={()=>buy(p.id)} data-checkout-pack={p.id}>{pending===p.id?'OPENING CHECKOUT…':p.mode==='live'?'BUY PACK':'TEST CHECKOUT'}<ArrowRight size={18}/></button>}
    <button className="store-preview" disabled={busy||!!pending} onClick={()=>onPreview(p.id)} aria-label={`Preview ${p.name} opening`}>Preview Pack Opening <span>· {p.previewCount} {p.previewCount===1?'card':'cards'}</span></button>
-   {p.freeAvailable?<button className="store-free" disabled={busy||!!pending} onClick={()=>onFree(p.id)} aria-label={`Open free beta ${p.name}`}>Open free beta pack · save to My Nest</button>:<p className="store-free-note">{store?'Saved beta opening currently unavailable.':'Checking free beta availability…'}</p>}
+   {claim?.opening&&<p className="store-free-note">Claimed · saved in My Nest. Replays never award extra copies.</p>}
+   {next==='unavailable'&&!claim?.opening&&!p.canCheckout&&<p className="store-free-note">{store?'Saved beta opening currently unavailable.':'Checking free beta availability…'}</p>}
   </div></article>})}</div>
   {error&&<p role="alert" className="notice error">{error} <Link href="/auth">Sign in</Link></p>}{loadFailed&&<p role="status">Pack availability could not be loaded. Purchases and saved openings are paused; animation previews remain available.</p>}
-  <p className="store-disclosure">Digital cards only. The Founding Flight beta pool contains the first 21 illustrated Guardians. Animation previews do not award cards. Available free beta openings require sign-in and save eligible pulls to My Nest; limits apply. Crowdfunding supporter rewards are kept separate from randomized pulls while commercial launch safeguards are completed.</p>
+  <p className="store-disclosure">Digital cards only. The Founding Flight beta pull pool expands as eligible Guardians are published. Each available pack can be claimed once per account in the current beta release. Animation previews do not award cards. Available free beta openings require sign-in and save eligible pulls to My Nest; limits apply. Crowdfunding supporter rewards are kept separate from randomized pulls while commercial launch safeguards are completed.</p>
   {store?.commonSupply?.capActive&&<p className="store-disclosure">Founding Common beta supply: {store.commonSupply.remaining.toLocaleString()} of {store.commonSupply.commonPullCap.toLocaleString()} awards remain.</p>}
   <div className="store-policy-links"><Link href="/terms">Terms</Link><Link href="/refunds">Refund information</Link><Link href="/support">Support</Link></div>
  </section>;

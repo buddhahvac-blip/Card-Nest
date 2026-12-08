@@ -1,7 +1,8 @@
 'use client';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {createAuthClient} from '@neondatabase/auth/next';
+import {authDestination} from '@/lib/free-pack';
 const client=createAuthClient();
 
 export default function Auth(){
@@ -12,6 +13,8 @@ export default function Auth(){
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
+ const [destination,setDestination]=useState('/#My%20Nest');
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);if(q.get('mode')==='signup')setMode('signup');setDestination(authDestination(q.get('next')))},[]);
 
  function switchMode(next:'signin'|'signup'){
   setMode(next);setError('');setMessage('');
@@ -38,12 +41,14 @@ export default function Auth(){
    if(mode==='signup'){
     const r=await client.signUp.email({name:name.trim()||'Collector',email,password});
     if(r.error){setError(r.error.message||'Could not create your beta account.');return}
-    window.location.assign('/#My%20Nest');
+    const session=await client.getSession();
+    if(session.data?.user)window.location.assign(destination);
+    else{setMode('signin');setPassword('');setMessage('Account created. Check your email if verification is required, then sign in to continue.')}
     return
    }
    const r=await client.signIn.email({email,password});
    if(r.error)setError(r.error.message||'Could not sign in');
-   else window.location.assign('/#My%20Nest')
+   else window.location.assign(destination)
   }catch{
    setError(mode==='signup'?'Could not create your beta account. Please retry.':'Could not sign in. Please retry.')
   }finally{setBusy(false)}
