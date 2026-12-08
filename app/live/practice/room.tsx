@@ -87,7 +87,7 @@ export default function PracticeRoom(){
  </section>;
  return <>
   <div className={styles.top}><span className={styles.badge}>{view.status==='rehearsing'?'PRACTICE IN PROGRESS':view.status==='ended'?'PRACTICE ENDED':'WAITING FOR HOST'}</span><button disabled={pending} onClick={()=>choose('')}>Leave room</button></div>
-  <h2 className={styles.roomTitle}>{view.title}</h2>
+  <h2 className={styles.roomTitle}>{view.title}</h2>{view.channelName&&<p className={styles.kicker}>HOSTED BY {view.channelName}</p>}
   {view.isHost&&<section className={styles.invite}><strong>Invite verified beta testers</strong><label>Room code<input readOnly value={view.id}/></label><button onClick={copy}>Copy room invitation</button>{copyMessage&&<span role="status">{copyMessage}</span>}<p className={styles.note}>Anyone with this link and a verified beta account can join. Share only with your rehearsal testers.</p></section>}
   {connection&&<p className={styles.warning} role="status">Reconnecting · {connection}. Actions paused until refreshed.</p>}
   {error&&<p role="alert" className={styles.warning}>{error}</p>}

@@ -65,7 +65,7 @@ export default function HomeExperience({go}:Props){
     </section>
 
     <section className="cn-founder-strip" aria-label="Hatch Foil Live">
-      <div><span className="eyebrow">HATCH FOIL LIVE · COMING SOON</span><h2>A new way to collect, together.</h2><p>Discover our upcoming live collector shows, meet the cards and explore the Hatch Foil experience. Public shows are still in private testing.</p></div>
+      <div><span className="eyebrow">HATCH FOIL LIVE · COMING SOON</span><h2>A new way to collect, together.</h2><p>Discover upcoming shows from independent streamers and collector shops on the Hatch Foil marketplace. Public shows are still in private testing.</p></div>
       <div className="cn-founder-actions"><Link className="cn-primary-cta" href="/live">DISCOVER HATCH FOIL LIVE <ArrowRight size={17}/></Link></div>
     </section>
 

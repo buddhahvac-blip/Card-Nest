@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import {transaction} from './postgres';
 import {RequestError} from './http';
+import {resolveLiveActor,type LiveActor} from './live-seller-access';
 
 const uuid=z.string().uuid(),title=z.string().trim().min(2).max(100),cents=z.number().int().min(100).max(10000000);
 export const roomCommand=z.discriminatedUnion('action',[
@@ -14,7 +15,7 @@ export const roomCommand=z.discriminatedUnion('action',[
  z.strictObject({action:z.literal('end'),room:uuid})
 ]);
 export type RoomCommand=z.infer<typeof roomCommand>;
-export type RoomActor={userId:string;host:boolean};
+export type RoomActor=LiveActor;
 export function sharedPracticeEnabled(env:Record<string,string|undefined>=process.env){return env.HATCH_FOIL_PRACTICE_ENABLED==='true'}
 import {nextPracticeBid,type RoomView} from './live-room-view';
 async function lockedRoom(c:any,id:string){
@@ -29,15 +30,17 @@ async function closeExpired(c:any,id:string){
 async function snapshot(c:any,room:any,actor:RoomActor):Promise<RoomView>{
  const rows=(await c.query('SELECT id,name,kind,start_cents,duration_seconds,status,ends_at,high_cents,high_user_id FROM live_rehearsal_lots WHERE room_id=$1 ORDER BY created_at,id',[room.id])).rows;
  const serverTime=(await c.query('SELECT clock_timestamp() AS now')).rows[0].now;
- return {id:room.id,title:room.title,status:room.status,isHost:actor.host&&room.owner_id===actor.userId,serverTime:new Date(serverTime).toISOString(),practiceOnly:true,lots:rows.map(({high_user_id,...lot}:any)=>({...lot,ends_at:lot.ends_at?new Date(lot.ends_at).toISOString():null,yourHighBid:high_user_id===actor.userId}))};
+ const channelName=actor.sellerPilot?(await c.query("SELECT channel_name FROM live_sellers WHERE user_id=$1 AND status='approved'",[room.owner_id])).rows[0]?.channel_name:undefined;
+ return {id:room.id,title:room.title,status:room.status,channelName,isHost:actor.host&&room.owner_id===actor.userId,serverTime:new Date(serverTime).toISOString(),practiceOnly:true,lots:rows.map(({high_user_id,...lot}:any)=>({...lot,ends_at:lot.ends_at?new Date(lot.ends_at).toISOString():null,yourHighBid:high_user_id===actor.userId}))};
 }
 export async function readRoom(actor:RoomActor,id:string,run=transaction){
- return run(async c=>{const room=await lockedRoom(c,id);await closeExpired(c,id);return snapshot(c,room,actor)});
+ return run(async c=>{actor=await resolveLiveActor(c,actor);const room=await lockedRoom(c,id);await closeExpired(c,id);return snapshot(c,room,actor)});
 }
 export async function changeRoom(actor:RoomActor,cmd:RoomCommand,run=transaction){
  return run(async c=>{
+  actor=await resolveLiveActor(c,actor);
   if(cmd.action==='create'){
-   if(!actor.host)throw new RequestError('Founder host access required',403);
+   if(!actor.host)throw new RequestError('Approved host access required',403);
    // Lock per host to prevent concurrent creation from bypassing the room limit.
    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[actor.userId]);
    const count=(await c.query("SELECT count(*)::int AS count FROM live_rehearsal_rooms WHERE owner_id=$1 AND status<>'ended'",[actor.userId])).rows[0].count;

@@ -8,7 +8,7 @@ export default function robots():MetadataRoute.Robots{
   host:siteUrl.origin
  };
  return {
-  rules:[{userAgent:'*',allow:'/',disallow:['/api/','/admin/','/auth/','/studio','/live/studio','/live/practice']}],
+  rules:[{userAgent:'*',allow:'/',disallow:['/api/','/admin/','/auth/','/studio','/live/studio','/live/practice','/live/sellers']}],
   sitemap:new URL('/sitemap.xml',siteUrl).toString(),
   host:siteUrl.origin
  };

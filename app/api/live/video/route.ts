@@ -2,11 +2,12 @@ import {currentUser} from '@/lib/auth/server';
 import {changeVideo,videoStatus,videoCommand,videoPilotEnabled} from '@/lib/live-video';
 import {failure,json,rateLimit,RequestError,strictBody} from '@/lib/http';
 import {z} from 'zod';
+import {sellerPilotEnabled} from '@/lib/live-seller-access';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 async function actor(){
  const u=await currentUser();if(!u?.verified)throw new RequestError('Verified beta account required',401);
- return {userId:u.userId,host:u.role==='admin'||u.role==='founder'};
+ return {userId:u.userId,host:u.role==='admin'||u.role==='founder',sellerPilot:sellerPilotEnabled()};
 }
 export async function GET(req:Request){try{
  if(!videoPilotEnabled())return json({enabled:false,active:false});

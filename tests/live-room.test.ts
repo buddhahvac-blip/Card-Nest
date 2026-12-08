@@ -17,7 +17,7 @@ test('shared practice defaults off and validates strict non-binding commands',()
  assert.equal(nextPracticeBid({kind:'auction',start_cents:500,high_cents:10000000}),null);
 });
 test('host, invitee and viewer roles, auction concurrency and expiry, fixed claim, no duplicate bid or private ID leaks',async()=>{
- await assert.rejects(changeRoom(a,{action:'create',title:'Unapproved'},run),/Founder host/);
+ await assert.rejects(changeRoom(a,{action:'create',title:'Unapproved'},run),/Approved host/);
  const r=await changeRoom(host,{action:'create',title:'Singles Night'},run),room=r.id;
  assert.equal(r.status,'scheduled');assert.equal(r.practiceOnly,true);
  const add=await changeRoom(host,{action:'add',room,name:'Exact graded card',kind:'auction',startCents:500,duration:30},run),lot=add.lots[0].id;

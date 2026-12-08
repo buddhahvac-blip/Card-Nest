@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import {transaction} from './postgres';
 import {RequestError} from './http';
+import {resolveLiveActor} from './live-seller-access';
 import {sharedPracticeEnabled,type RoomActor} from './live-room';
 import {chatPhrases,viewerPhrases,hostPhrases,type ChatView} from './live-chat-view';
 const uuid=z.string().uuid();
@@ -31,8 +32,9 @@ async function snapshot(c:any,actor:RoomActor,id:string):Promise<ChatView>{
   'SELECT m.id,m.phrase,m.sender_id,m.hidden,m.created_at,u.alias,(SELECT count(*)::int FROM live_chat_reports r WHERE r.message_id=m.id) AS reports FROM live_chat_messages m JOIN live_chat_members u ON u.room_id=m.room_id AND u.user_id=m.sender_id WHERE m.room_id=$1 AND ($2::boolean OR NOT m.hidden) ORDER BY m.created_at DESC,m.id DESC LIMIT 60',[id,host])).rows;
  return {enabled:true,host,open,muted,ended:room.status==='ended',messages:messages.reverse().map((m:any)=>({id:m.id,phrase:m.phrase,label:m.sender_id===room.owner_id?'Host':'Collector '+m.alias.slice(0,6).toUpperCase(),mine:m.sender_id===actor.userId,created_at:new Date(m.created_at).toISOString(),hidden:m.hidden,reports:host?m.reports:0}))};
 }
-export async function readChat(actor:RoomActor,id:string,run=transaction){return run(c=>snapshot(c,actor,id))}
+export async function readChat(actor:RoomActor,id:string,run=transaction){return run(async c=>snapshot(c,await resolveLiveActor(c,actor),id))}
 export async function changeChat(actor:RoomActor,cmd:ChatCommand,run=transaction){return run(async c=>{
+ actor=await resolveLiveActor(c,actor);
  const {room,host,open,muted}=await context(c,actor,cmd.room);
  if(room.status!=='rehearsing')throw new RequestError('Interaction requires an active practice show',409);
  if(['setOpen','hide','mute','unmute'].includes(cmd.action)&&!host)throw new RequestError('Host moderation access required',403);

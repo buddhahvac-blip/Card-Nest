@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import {transaction} from './postgres';
 import {RequestError} from './http';
+import {resolveLiveActor} from './live-seller-access';
 import {sharedPracticeEnabled,type RoomActor} from './live-room';
 const uuid=z.string().uuid(),sdp=z.string().min(10).max(20000).refine(s=>s.startsWith('v=0')&&s.includes('m=video')&&!s.includes('m=application'));
 export const videoCommand=z.discriminatedUnion('action',[
@@ -26,10 +27,12 @@ async function context(c:any,actor:RoomActor,id:string){
  return {room,session,host:actor.host&&room.owner_id===actor.userId};
 }
 export async function videoStatus(actor:RoomActor,roomId:string,run=transaction){return run(async c=>{
+ actor=await resolveLiveActor(c,actor);
  const {session,host}=await context(c,actor,roomId);
  return {...(session?{active:true,generation:session.generation}:offline),host};
 })}
 export async function changeVideo(actor:RoomActor,cmd:VideoCommand,run=transaction){return run(async c=>{
+ actor=await resolveLiveActor(c,actor);
  const {room,session,host}=await context(c,actor,cmd.room);
  const hostAction=['start','stop','hostPoll','answer'].includes(cmd.action);
  if(hostAction&&!host)throw new RequestError('Only the room host can publish video',403);
