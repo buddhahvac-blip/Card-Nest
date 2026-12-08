@@ -52,7 +52,7 @@ export default function CollectorShop(){
   <div className="nr-poke-shell">
    <header className="nr-poke-header">
     <Link href="/" className="nr-poke-brand" aria-label="NestRune home"><span aria-hidden="true">✧</span><span>Nest<em>Rune</em><small>A WORLD WORTH COLLECTING</small></span></Link>
-    <nav className="nr-poke-nav" aria-label="Other collectibles"><Link href="/one-piece-collectibles">One Piece</Link><Link href="/">← Home</Link></nav>
+    <nav className="nr-poke-nav" aria-label="Other collectibles">{process.env.PHYSICAL_STORE_PREVIEW_ENABLED==='true'&&<Link href="/shop">Shop preview</Link>}<Link href="/one-piece-collectibles">One Piece</Link><Link href="/">← Home</Link></nav>
    </header>
    <section className="nr-poke-hero" aria-labelledby="pokemon-title">
     <div className="nr-poke-cover" aria-hidden="true">

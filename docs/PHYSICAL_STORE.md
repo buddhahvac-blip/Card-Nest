@@ -1,0 +1,7 @@
+# Physical store checkout foundation
+Based on the public Dec 2 release, preserving the retail-partner and collector pages.
+- /admin/inventory: verified founder inventory controls. Draft rows default to unpublished. Confirm actual stock following the vending event, exact owner image, approved price, condition, and consignment permission. No old catalog prices or quantities are seeded.
+- /shop: mobile cart and combined quote request backed by the existing Support Inbox. Server reloads approved inventory for each request, rejects duplicate SKUs, altered price fields, overselling estimates, and unavailable products. No reservation or payment occurs.
+- /api/shop/inventory and /api/shop/cart fail closed unless PHYSICAL_STORE_PREVIEW_ENABLED=true. Set only in an isolated preview environment. Apply the additive SQL drizzle/0013_physical_store.sql on an isolated branch using the reviewed migration procedure (legacy Drizzle journal does not track migrations 0008–0012). Do not run against production automatically.
+- Actual photos must be supplied as assets in a permitted real-photo directory; founder must confirm files are accessible. No image upload or payment integration is included yet.
+- Next: transactional stock reservations, physical order records, Stripe-hosted Checkout in an isolated sandbox, verified signed webhook for completed/async paid events and failure/expiry reconciliation, shipping/tax setup and refund/fulfillment. Keep existing digital pack payment and production commercial gates unchanged.

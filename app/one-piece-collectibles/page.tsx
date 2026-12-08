@@ -46,7 +46,7 @@ export default function OnePieceCollectibles(){
   return <main className="op-site"><div className="op-shell">
     <header className="op-header">
       <Link href="/" className="op-logo"><span className="op-logo-mark" aria-hidden="true">✧</span><span>NestRune<small>A WORLD WORTH COLLECTING</small></span></Link>
-      <nav className="op-nav" aria-label="Main navigation">
+      <nav className="op-nav" aria-label="Main navigation">{process.env.PHYSICAL_STORE_PREVIEW_ENABLED==='true'&&<Link href="/shop">Shop preview</Link>}
         <Link href="/">⌂ Home</Link><Link href="/pokemon-collectibles">◉ Pokémon</Link>
         <Link href="/one-piece-collectibles" aria-current="page">☠ One Piece</Link><Link href="/">⚔ Play</Link>
         <Link href="/my-nest">▤ Inventory</Link><Link href="/about">ⓘ About</Link>
