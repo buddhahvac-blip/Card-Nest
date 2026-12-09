@@ -44,13 +44,13 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
    <h2 id="paid-guardian-title">Discover more Guardians.</h2>
    <p>Keep earning free rewards by playing Rune Dungeons, or choose a fixed collection of Guardians. Every card is disclosed before purchase. Proposed prices and contents are subject to release approval.</p>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))',gap:14}}>
-    {paidPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32'}}>
+    {paidPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32',display:'flex',flexDirection:'column',alignItems:'stretch'}}>
      <div style={{maxWidth:145,margin:'0 auto'}}><PackArtwork packId={p.artPack}/></div>
      <div className="eyebrow">{p.tag}</div><h3>{p.name}</h3>
      <p className="store-price">{new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(p.priceCents/100)}</p>
-     <p>{p.cards.length} digital {p.cards.length===1?'Guardian':'Guardians'} · fixed contents</p>
+     <p style={{fontSize:12,marginTop:4}}>Applicable tax included</p><p>{p.cards.length} digital {p.cards.length===1?'Guardian':'Guardians'} · fixed contents</p>
      <ul style={{paddingLeft:18,fontSize:13,lineHeight:1.7}}>{paidPackContents(p).map(card=><li key={card.id}>{card.name} · {card.rarity}</li>)}</ul>
-     {p.canCheckout&&accountReady&&signedIn?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id)}>{pending===p.id?'Opening checkout…':'Test checkout · no real charge'}</button>:p.canCheckout&&accountReady?<Link className="outline" href="/auth?next=packs">Sign in for test checkout</Link>:<button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>}
+     <div style={{marginTop:'auto',paddingTop:16}}>{p.canCheckout&&accountReady&&signedIn?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id)}>{pending===p.id?'Opening checkout…':'Test checkout · no real charge'}</button>:p.canCheckout&&accountReady?<Link className="outline" href="/auth?next=packs">Sign in for test checkout</Link>:<button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>}</div>
     </article>)}
    </div><p className="store-disclosure">No payment required to play. Digital collectibles only, no cash redemption or promised resale value.</p>
   </section>
