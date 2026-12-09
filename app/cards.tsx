@@ -87,11 +87,12 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
    <p className={awakening.hint}>{stage==='sealed'?'Swipe across the golden seal or tap to open.':'Unsealing your pack…'}</p>
   </>:<>
    <div className={awakening.progress} aria-live="polite">{shown} / {cards.length} Guardians revealed</div>
+   {!finished&&<p className={awakening.hint} style={{fontSize:15,fontWeight:600,margin:"0 0 14px"}}>Tap a face-down card to flip it over and reveal your Guardian.</p>}
    <div className={awakening.grid}>
     {cards.map((id,i)=>{const c=seasonCard(id);const visible=i<shown;const color=visible?(themeColors[c?.theme||'']||'#edc781'):'#edc781';return <button type="button" key={id+':'+i} className={awakening.card} style={{'--element':color} as React.CSSProperties}
      aria-label={visible?'Inspect '+(c?.name||id):'Reveal Guardian '+(i+1)}
      onClick={()=>visible?onInspect(id):revealTo(i+1)}>
-     {visible?<><div className={awakening.cardFace}><GuardianCard id={id}/></div><span className={awakening.caption}>{c?.name||'Guardian'}<small>{c?.theme||''}{c?.rarity?' · '+c.rarity:''}</small></span></>:<div className={awakening.back}><Sparkles size={30}/><strong>NestRune</strong><small>{i+1} / {cards.length}</small></div>}
+     {visible?<><div className={awakening.cardFace}><GuardianCard id={id}/></div><span className={awakening.caption}>{c?.name||'Guardian'}<small>{c?.theme||''}{c?.rarity?' · '+c.rarity:''}</small></span></>:<div className={awakening.back}><Sparkles size={30}/><strong>NestRune</strong><small style={{fontWeight:700,letterSpacing:".04em",color:"#ffe3a0"}}>Tap to reveal</small><small>{i+1} / {cards.length}</small></div>}
     </button>})}
    </div>
   </>}
