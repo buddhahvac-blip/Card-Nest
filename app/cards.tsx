@@ -49,7 +49,7 @@ export function GuardianCard({id,eager=false}:{id:string;eager?:boolean}) {
 export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:boolean;cards:string[];pack:string;onInspect:(id:string)=>void;onDone:()=>void}){
  const [stage,setStage]=useState<'sealed'|'opening'|'draw'>('sealed');
  const [shown,setShown]=useState(0);
- const [sound,setSound]=useState(false);
+ const [sound,setSound]=useState(true);
  const [reduced,setReduced]=useState(false);
  const pointer=useRef<{x:number;y:number;id:number}|null>(null);
  const started=useRef(false);
@@ -58,7 +58,14 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
  useEffect(()=>{const q=window.matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduced(q.matches);sync();q.addEventListener('change',sync);return()=>q.removeEventListener('change',sync)},[]);
  useEffect(()=>{if(stage!=='opening')return;const t=setTimeout(()=>setStage('draw'),reduced?0:1500);return()=>clearTimeout(t)},[stage,reduced]);
  function cue(kind:'open'|'flip'|'all'){
-  if(sound&&audio.current)void audio.current.play(kind);
+  if(!sound)return;
+  if(!audio.current){
+   audio.current=createAwakeningAudio();
+   // Unlock inside the first intentional opening gesture for mobile Safari.
+   // unlock creates and resumes the context before its first await.
+   void audio.current.unlock();
+  }
+  void audio.current.play(kind);
  }
  function toggleSound(){
   if(sound){audio.current?.stop();setSound(false);return}
