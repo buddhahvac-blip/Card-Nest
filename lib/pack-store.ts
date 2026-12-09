@@ -1,6 +1,7 @@
 import {packDefinitions,previewPackDrops} from './catalog';
 import {seasonManifest} from './season-manifest';
 import {packCardAvailable} from './release';
+import {paidGuardianPacks,paidPackById,paidPackConfigurationMatches} from './paid-guardian-packs';
 
 export type StoreCard={id:string;rarity:string;status:string;release_status:string;is_collectible:boolean;is_pack_eligible:boolean;art:string|null;art_status:string};
 export type StorePack={id:string;name:string;count:number;price_cents:number;currency:string;sale_enabled:boolean;drop_version:string;drops:{card:string;weight:number}[]};
@@ -27,7 +28,7 @@ export function storefrontPacks(store:PackCatalog|null){
 }
 
 export function checkoutRequest(packId:string,requestKey:string){
- if(!packDefinitions.some(p=>p.id===packId))throw Error('Unknown pack');
+ if(!paidPackById(packId)&&!packDefinitions.some(p=>p.id===packId))throw Error('Unknown pack');
  return {pack:packId,requestKey};
 }
 
@@ -35,4 +36,14 @@ export function checkoutRequest(packId:string,requestKey:string){
 export function freePoolCount(store:PackCatalog|null){
  const available=new Set(storefrontPacks(store).filter(p=>p.freeAvailable).map(p=>p.id));
  return new Set(store?.packs.filter(p=>available.has(p.id)).flatMap(p=>p.drops.filter(d=>d.weight>0).map(d=>d.card))??[]).size;
+}
+
+/** Only the explicitly disclosed fixed bundles may be purchased through the new storefront. */
+export function paidStorefrontPacks(store:PackCatalog|null){
+ return paidGuardianPacks.map(def=>{
+  const row=store?.packs.find(p=>p.id===def.id);
+  const pool=def.cards.map(id=>store?.cards.find(c=>c.id===id));
+  const canCheckout=!!(store?.paymentsEnabled&&store.paymentMode==='test'&&row?.sale_enabled&&paidPackConfigurationMatches(row)&&pool.every(c=>c&&packCardAvailable(c,true)));
+  return {...def,canCheckout};
+ });
 }
