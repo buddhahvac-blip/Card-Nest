@@ -11,15 +11,18 @@ const icons={hatchling:Leaf,nest:Gem,guardian:Shield,royal:Crown};
 export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedIn,accountReady,claims}:{busy:boolean;onPreview:(pack:string)=>void;onFree:(pack:string)=>void;onOpen:(id:string)=>void;onReplay:(opening:NonNullable<FreePackClaim['opening']>)=>void;signedIn:boolean;accountReady:boolean;claims:FreePackClaim[]}){
  const [store,setStore]=useState<PackCatalog|null>(null),[error,setError]=useState(''),[pending,setPending]=useState<string|null>(null),[loadFailed,setLoadFailed]=useState(false);
  const claimState=claims.map(c=>c.pack+':'+c.status).join('|');
+ const [guestReturned,setGuestReturned]=useState(false);
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get('checkout')==='guest-returned'){sessionStorage.removeItem('checkout:guest:paid-hatchling-v1');setGuestReturned(true)}},[]);
  useEffect(()=>{const controller=new AbortController();fetch('/api/catalog',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Availability unavailable');return r.json()}).then(d=>{if(!Array.isArray(d.packs)||!Array.isArray(d.cards))throw Error('Invalid catalog');setStore(d)}).catch(e=>{if(e.name!=='AbortError')setLoadFailed(true)});return()=>controller.abort()},[claimState]);
  const packs=storefrontPacks(store),paidPacks=paidStorefrontPacks(store),poolCount=freePoolCount(store);
- async function buy(id:string){
-  if(!paidPacks.find(p=>p.id===id)?.canCheckout||!signedIn||!accountReady||pending)return;
+ async function buy(id:string,guest=false){
+  if(!paidPacks.find(p=>p.id===id)?.canCheckout||pending||(guest?(!store?.guestCheckout||id!=='paid-hatchling-v1'):(!signedIn||!accountReady)))return;
   setPending(id);setError('');
   try{
-   let key=sessionStorage.getItem('checkout:'+id);if(!key){key=crypto.randomUUID();sessionStorage.setItem('checkout:'+id,key)}
-   const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(checkoutRequest(id,key))});const d=await r.json();
-   if(!r.ok){if(r.status===409)sessionStorage.removeItem('checkout:'+id);throw Error(d.error||'Checkout is unavailable. Please try again.')}
+   const storageKey=(guest?'checkout:guest:':'checkout:')+id;
+   let key=sessionStorage.getItem(storageKey);if(!key){key=crypto.randomUUID();sessionStorage.setItem(storageKey,key)}
+   const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...checkoutRequest(id,key),...(guest?{guest:true}:{})})});const d=await r.json();
+   if(!r.ok){if(r.status===409)sessionStorage.removeItem(storageKey);throw Error(d.error||'Checkout is unavailable. Please try again.')}
    const url=new URL(d.url);if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com')throw Error('Checkout destination could not be verified.');window.location.assign(url.href);
   }catch(e){setError(e instanceof Error?e.message:'Checkout is unavailable.')}finally{setPending(null)}
  }
@@ -42,6 +45,9 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
   <section className="panel" style={{margin:'24px 20px',padding:20}} aria-labelledby="paid-guardian-title">
    <div className="eyebrow">OPTIONAL DIGITAL COLLECTIONS · PREVIEW</div>
    <h2 id="paid-guardian-title">Discover more Guardians.</h2>
+   {store?.guestCheckout&&<p className="notice" role="status">Sandbox only: guest checkout requires no NestRune account. Test orders are saved to an isolated QA record, not your personal My Nest.</p>}
+   {guestReturned&&store?.guestCheckout&&<p className="notice" role="status">Returned from Stripe test checkout. Payment and delivery will be verified against the QA database.</p>}
+   {error&&<p role="alert" className="notice error">{error}</p>}
    <p>Keep earning free rewards by playing Rune Dungeons, or choose a fixed collection of Guardians. Every card is disclosed before purchase. Proposed prices and contents are subject to release approval.</p>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))',gap:14}}>
     {paidPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32',display:'flex',flexDirection:'column',alignItems:'stretch'}}>
@@ -50,7 +56,7 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
      <p className="store-price">{new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(p.priceCents/100)}</p>
      <p style={{fontSize:12,marginTop:4}}>Applicable tax included</p><p>{p.cards.length} digital {p.cards.length===1?'Guardian':'Guardians'} · fixed contents</p>
      <ul style={{paddingLeft:18,fontSize:13,lineHeight:1.7}}>{paidPackContents(p).map(card=><li key={card.id}>{card.name} · {card.rarity}</li>)}</ul>
-     <div style={{marginTop:'auto',paddingTop:16}}>{p.canCheckout&&accountReady&&signedIn?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id)}>{pending===p.id?'Opening checkout…':'Test checkout · no real charge'}</button>:p.canCheckout&&accountReady?<Link className="outline" href="/auth?next=packs">Sign in for test checkout</Link>:<button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>}</div>
+     <div style={{marginTop:'auto',paddingTop:16}}>{p.canCheckout&&store?.guestCheckout&&p.id==='paid-hatchling-v1'?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id,true)}>{pending===p.id?'Opening checkout…':'Guest test checkout · $0.99'}</button>:p.canCheckout&&accountReady&&signedIn?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id)}>{pending===p.id?'Opening checkout…':'Test checkout · no real charge'}</button>:p.canCheckout&&accountReady?<Link className="outline" href="/auth?next=packs">Sign in for test checkout</Link>:<button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>}</div>
     </article>)}
    </div><p className="store-disclosure">No payment required to play. Digital collectibles only, no cash redemption or promised resale value.</p>
   </section>
