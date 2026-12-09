@@ -92,7 +92,14 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
     {cards.map((id,i)=>{const c=seasonCard(id);const visible=i<shown;const color=visible?(themeColors[c?.theme||'']||'#edc781'):'#edc781';return <button type="button" key={id+':'+i} className={awakening.card} style={{'--element':color} as React.CSSProperties}
      aria-label={visible?'Inspect '+(c?.name||id):'Reveal Guardian '+(i+1)}
      onClick={()=>visible?onInspect(id):revealTo(i+1)}>
-     {visible?<><div className={awakening.cardFace}><GuardianCard id={id}/></div><span className={awakening.caption}>{c?.name||'Guardian'}<small>{c?.theme||''}{c?.rarity?' · '+c.rarity:''}</small></span></>:<div className={awakening.back}><Sparkles size={30}/><strong>NestRune</strong><small style={{fontWeight:700,letterSpacing:".04em",color:"#ffe3a0"}}>Tap to reveal</small><small>{i+1} / {cards.length}</small></div>}
+     {visible?<><div className={awakening.cardFace}><GuardianCard id={id}/></div><span className={awakening.caption}>{c?.name||'Guardian'}<small>{c?.theme||''}{c?.rarity?' · '+c.rarity:''}</small></span></>:<div className={awakening.back} style={{position:'relative',overflow:'hidden',gap:'clamp(5px,1.4vw,12px)',background:'radial-gradient(ellipse at 50% 40%, #234b43 0%, #102c31 55%, #08191e 100%)',border:'3px double #d6bc7a'}}>
+      <span aria-hidden="true" style={{position:'absolute',inset:6,border:'1px solid #d6bc7a55',borderRadius:8,pointerEvents:'none'}}/>
+      <span aria-hidden="true" style={{position:'absolute',inset:'15% 12%',border:'1px solid #d6bc7a28',borderRadius:'50%',pointerEvents:'none'}}/>
+      <Image src="/brand/nestrune-crest.webp" width={160} height={160} unoptimized alt="" style={{position:'relative',width:'64%',height:'auto',maxWidth:125,objectFit:'contain',filter:'drop-shadow(0 3px 10px #d9b66a38)'}}/>
+      <strong style={{position:'relative',fontSize:'clamp(16px,3vw,23px)',letterSpacing:'.035em'}}>NestRune</strong>
+      <small style={{position:'relative',fontWeight:700,letterSpacing:'.04em',color:'#ffe3a0'}}>Tap to reveal</small>
+      <small style={{position:'relative',opacity:.8}}>{i+1} / {cards.length}</small>
+     </div>}
     </button>})}
    </div>
   </>}
