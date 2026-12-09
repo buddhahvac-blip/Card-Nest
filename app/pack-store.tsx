@@ -2,19 +2,19 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowRight,Leaf,Gem,Shield,Crown} from 'lucide-react';
-import {storefrontPacks,checkoutRequest,freePoolCount,type PackCatalog} from '@/lib/pack-store';
+import {storefrontPacks,paidStorefrontPacks,checkoutRequest,freePoolCount,type PackCatalog} from '@/lib/pack-store';
 import {freePackAction,type FreePackClaim} from '@/lib/free-pack';
 import PackArtwork from './pack-artwork';
-import {paidGuardianPacks,paidPackContents} from '@/lib/paid-guardian-packs';
+import {paidPackContents} from '@/lib/paid-guardian-packs';
 const icons={hatchling:Leaf,nest:Gem,guardian:Shield,royal:Crown};
 
 export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedIn,accountReady,claims}:{busy:boolean;onPreview:(pack:string)=>void;onFree:(pack:string)=>void;onOpen:(id:string)=>void;onReplay:(opening:NonNullable<FreePackClaim['opening']>)=>void;signedIn:boolean;accountReady:boolean;claims:FreePackClaim[]}){
  const [store,setStore]=useState<PackCatalog|null>(null),[error,setError]=useState(''),[pending,setPending]=useState<string|null>(null),[loadFailed,setLoadFailed]=useState(false);
  const claimState=claims.map(c=>c.pack+':'+c.status).join('|');
  useEffect(()=>{const controller=new AbortController();fetch('/api/catalog',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Availability unavailable');return r.json()}).then(d=>{if(!Array.isArray(d.packs)||!Array.isArray(d.cards))throw Error('Invalid catalog');setStore(d)}).catch(e=>{if(e.name!=='AbortError')setLoadFailed(true)});return()=>controller.abort()},[claimState]);
- const packs=storefrontPacks(store),poolCount=freePoolCount(store);
+ const packs=storefrontPacks(store),paidPacks=paidStorefrontPacks(store),poolCount=freePoolCount(store);
  async function buy(id:string){
-  if(!packs.find(p=>p.id===id)?.canCheckout)return;
+  if(!paidPacks.find(p=>p.id===id)?.canCheckout||!signedIn||!accountReady||pending)return;
   setPending(id);setError('');
   try{
    let key=sessionStorage.getItem('checkout:'+id);if(!key){key=crypto.randomUUID();sessionStorage.setItem('checkout:'+id,key)}
@@ -31,7 +31,7 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
    <div className="store-mobile-art"><PackArtwork packId={p.id}/></div><div className="store-product-body"><div className="store-pack-icon"><Icon size={25}/></div><span className="store-pack-tag">{p.tag}</span><h2>{p.name}</h2><p className="store-pack-description">{p.description}</p><dl><div><dt>Cards per pack</dt><dd>{p.count}</dd></div><div><dt>{p.rarityLabel}</dt><dd>{p.rarities}</dd></div></dl>
    {p.freeAvailable||claim?.opening?<p className="store-price">Free beta</p>:p.price?<p className="store-price">{p.price}{p.mode==='test'?' · test mode':''}</p>:<p className="store-price muted">Pricing available at launch</p>}
    {!accountReady?<button className="store-buy" disabled>CHECKING ACCOUNT…</button>:next==='replay'&&claim?.opening?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onReplay(claim.opening!)}>REPLAY SAVED PACK <ArrowRight size={18}/></button>:next==='open'&&claim?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onOpen(claim.entitlementId)}>OPEN YOUR SAVED PACK <ArrowRight size={18}/></button>:next==='claim'?<button className="store-buy" disabled={busy||!!pending} onClick={()=>onFree(p.id)}>CLAIM FREE PACK <ArrowRight size={18}/></button>:next==='signup'||next==='signin'?<Link className="store-buy" href={next==='signup'?'/auth?mode=signup&next=packs':'/auth?next=packs'}>{next==='signup'?'JOIN TO CLAIM FREE PACK':'SIGN IN TO CLAIM'} <ArrowRight size={18}/></Link>:p.canCheckout?null:<button className="store-buy" disabled>FREE OPENING UNAVAILABLE</button>}
-   {p.canCheckout&&<button className={next==='unavailable'?'store-buy':'outline'} disabled={busy||!!pending} onClick={()=>buy(p.id)} data-checkout-pack={p.id}>{pending===p.id?'OPENING CHECKOUT…':p.mode==='live'?'BUY PACK':'TEST CHECKOUT'}<ArrowRight size={18}/></button>}
+   
    <button className="store-preview" disabled={busy||!!pending} onClick={()=>onPreview(p.id)} aria-label={`Preview ${p.name} opening`}>Preview Pack Opening <span>· {p.previewCount} {p.previewCount===1?'card':'cards'}</span></button>
    {claim?.opening&&<p className="store-free-note">Claimed · saved in My Nest. Replays never award extra copies.</p>}
    {next==='unavailable'&&!claim?.opening&&!p.canCheckout&&<p className="store-free-note">{store?'Saved beta opening currently unavailable.':'Checking free beta availability…'}</p>}
@@ -44,13 +44,13 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
    <h2 id="paid-guardian-title">Discover more Guardians.</h2>
    <p>Keep earning free rewards by playing Rune Dungeons, or choose a fixed collection of Guardians. Every card is disclosed before purchase. Proposed prices and contents are subject to release approval.</p>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))',gap:14}}>
-    {paidGuardianPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32'}}>
+    {paidPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32'}}>
      <div style={{maxWidth:145,margin:'0 auto'}}><PackArtwork packId={p.artPack}/></div>
      <div className="eyebrow">{p.tag}</div><h3>{p.name}</h3>
      <p className="store-price">{new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(p.priceCents/100)}</p>
      <p>{p.cards.length} digital {p.cards.length===1?'Guardian':'Guardians'} · fixed contents</p>
      <ul style={{paddingLeft:18,fontSize:13,lineHeight:1.7}}>{paidPackContents(p).map(card=><li key={card.id}>{card.name} · {card.rarity}</li>)}</ul>
-     <button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>
+     {p.canCheckout&&accountReady&&signedIn?<button type="button" className="gold" disabled={busy||!!pending} style={{width:'100%',minHeight:44}} onClick={()=>buy(p.id)}>{pending===p.id?'Opening checkout…':'Test checkout · no real charge'}</button>:p.canCheckout&&accountReady?<Link className="outline" href="/auth?next=packs">Sign in for test checkout</Link>:<button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>}
     </article>)}
    </div><p className="store-disclosure">No payment required to play. Digital collectibles only, no cash redemption or promised resale value.</p>
   </section>
