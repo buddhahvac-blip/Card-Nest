@@ -3,6 +3,7 @@ import PackArtwork from './pack-artwork';
 import Image from 'next/image';
 import {useState,useEffect,useRef} from 'react';
 import awakening from './awakening.module.css';
+import {createAwakeningAudio} from '@/lib/awakening-audio';
 import {seasonCard,themeColors} from '@/lib/season-manifest';
 import {packDefinitions} from '@/lib/catalog';
 import {Sparkles,ArrowRight,RotateCcw,HeartPulse,ShieldCheck,Flame,Droplets,Leaf,Zap,Moon} from 'lucide-react';
@@ -52,23 +53,24 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
  const [reduced,setReduced]=useState(false);
  const pointer=useRef<{x:number;y:number;id:number}|null>(null);
  const started=useRef(false);
+ const audio=useRef<ReturnType<typeof createAwakeningAudio>|null>(null);
  const p=packDefinitions.find(x=>x.id===pack)||packDefinitions[0];
  useEffect(()=>{const q=window.matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduced(q.matches);sync();q.addEventListener('change',sync);return()=>q.removeEventListener('change',sync)},[]);
  useEffect(()=>{if(stage!=='opening')return;const t=setTimeout(()=>setStage('draw'),reduced?0:1500);return()=>clearTimeout(t)},[stage,reduced]);
- function chime(reveal=false){
-  if(!sound)return;
-  try{
-   const audio=new AudioContext();const gain=audio.createGain();gain.connect(audio.destination);
-   const start=audio.currentTime;gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.035,start+.035);gain.gain.exponentialRampToValueAtTime(.001,start+.48);
-   for(const [i,frequency] of (reveal?[523.25,659.25]:[293.66,440,587.33]).entries()){const tone=audio.createOscillator();tone.type='sine';tone.frequency.value=frequency;tone.connect(gain);tone.start(start+i*.075);tone.stop(start+.5);if(i===(reveal?1:2))tone.onended=()=>{void audio.close().catch(()=>{})}}
-   void audio.resume().catch(()=>{void audio.close().catch(()=>{})});
-  }catch{/* Sound is optional; never block a reveal. */}
+ function cue(kind:'open'|'flip'|'all'){
+  if(sound&&audio.current)void audio.current.play(kind);
  }
+ function toggleSound(){
+  if(sound){audio.current?.stop();setSound(false);return}
+  if(!audio.current)audio.current=createAwakeningAudio();
+  void audio.current.unlock();setSound(true);
+ }
+ useEffect(()=>()=>{audio.current?.dispose();audio.current=null},[]);
  function begin(){
   if(stage!=='sealed'||started.current)return;
-  started.current=true;chime();setStage(reduced?'draw':'opening')
+  started.current=true;cue('open');setStage(reduced?'draw':'opening')
  }
- function revealTo(n:number){if(n<=shown)return;chime(true);setShown(Math.min(cards.length,n))}
+ function revealTo(n:number,all=false){if(n<=shown)return;cue(all?'all':'flip');setShown(Math.min(cards.length,n))}
  const finished=stage==='draw'&&shown===cards.length;
  return <div className={awakening.theater}>
   <div className="eyebrow">THE AWAKENING · {p.name.toUpperCase()} PACK</div>
@@ -104,8 +106,8 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
    </div>
   </>}
   <div className={awakening.actions}>
-   {stage==='sealed'?<button className="gold" onClick={begin}><Sparkles size={17}/>Unseal pack</button>:stage==='opening'?<button className="outline" onClick={()=>setStage('draw')}>Skip animation</button>:!finished?<><button className="gold" onClick={()=>revealTo(shown+1)}>Reveal next Guardian <Sparkles size={17}/></button><button className="outline" onClick={()=>revealTo(cards.length)}>Reveal all</button></>:<><button className="gold" onClick={onDone}>See your collection <ArrowRight size={17}/></button><button className="outline" onClick={()=>{started.current=false;setShown(0);setStage('sealed')}}><RotateCcw size={16}/>Replay opening</button></>}
-   <button type="button" className="outline" aria-pressed={sound} onClick={()=>setSound(v=>!v)}>Sound {sound?'on':'off'}</button>
+   {stage==='sealed'?<button className="gold" onClick={begin}><Sparkles size={17}/>Unseal pack</button>:stage==='opening'?<button className="outline" onClick={()=>setStage('draw')}>Skip animation</button>:!finished?<><button className="gold" onClick={()=>revealTo(shown+1)}>Reveal next Guardian <Sparkles size={17}/></button><button className="outline" onClick={()=>revealTo(cards.length,true)}>Reveal all</button></>:<><button className="gold" onClick={onDone}>See your collection <ArrowRight size={17}/></button><button className="outline" onClick={()=>{started.current=false;setShown(0);setStage('sealed')}}><RotateCcw size={16}/>Replay opening</button></>}
+   <button type="button" className="outline" aria-pressed={sound} onClick={toggleSound}>Sound {sound?'on':'off'}</button>
   </div>
   <p className={awakening.note}>{saved?'Your draw is already saved. Replay reveals the same cards.':'Animation demo only. These sample cards are not saved to your collection.'} No purchase, monetary value, or limited-edition claim.</p>
  </div>
