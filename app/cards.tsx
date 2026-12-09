@@ -1,7 +1,8 @@
 'use client';
 import PackArtwork from './pack-artwork';
 import Image from 'next/image';
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useRef} from 'react';
+import awakening from './awakening.module.css';
 import {seasonCard,themeColors} from '@/lib/season-manifest';
 import {packDefinitions} from '@/lib/catalog';
 import {Sparkles,ArrowRight,RotateCcw,HeartPulse,ShieldCheck,Flame,Droplets,Leaf,Zap,Moon} from 'lucide-react';
@@ -44,5 +45,60 @@ export function GuardianCard({id,eager=false}:{id:string;eager?:boolean}) {
  <span className="card-serial">CN1 · {number} · {c.rarity}</span><div className="guardian-image">{src?<img loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'low'} decoding="async" className="season-art-image" src={src} onError={()=>setSrc('')} alt={c.name+' — '+c.theme+' theme artwork, awaiting production review'}/>:<div className="undiscovered-art nestrune-card-back-preview"><img loading="lazy" decoding="async" src="/art/nestrune-card-back.svg" alt={`${c.name} artwork coming soon — NestRune card back`} /><span className="undiscovered-overlay"><strong>{c.theme} Theme</strong><span>Guardian art coming soon</span><small>CN1 · {number}</small></span></div>}</div>
  <div className="guardian-frame"><span>FIRST FLIGHT · {c.theme.toUpperCase()} THEME</span><h3>{c.name}</h3><p>{c.lore}</p><small>SEASON 01 · {number} / 369</small></div>{c.foilEligible&&<div className="foil"/>}</div>
 }
-export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:boolean;cards:string[];pack:string;onInspect:(id:string)=>void;onDone:()=>void}){const [stage,setStage]=useState<'sealed'|'opening'|'draw'>('sealed');const [shown,setShown]=useState(0);const [reduced]=useState(()=>typeof window!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);const p=packDefinitions.find(x=>x.id===pack)||packDefinitions[0];useEffect(()=>{if(stage!=='opening')return;const t=setTimeout(()=>setStage('draw'),reduced?0:1050);return()=>clearTimeout(t)},[stage,reduced]);return <div className="pack-theater"><div className="eyebrow">{p.name.toUpperCase()} PACK · {cards.length} {cards.length===1?'GUARDIAN':'GUARDIANS'}</div><h2>{stage==='sealed'?'A little magic is waiting.':stage==='opening'?'Your nest is coming to life…':shown===cards.length?'Your nest just grew.':'Who’s waiting inside?'}</h2>{stage!=='draw'?<button className={'sealed-pack '+(stage==='opening'?'burst':'')} disabled={stage==='opening'} onClick={()=>setStage('opening')} aria-label="Unseal your pack"><PackArtwork packId={p.id}/><span className="pack-halo"/></button>:<div className="draw-grid" style={{'--draw-count':cards.length} as React.CSSProperties}>{cards.map((id,i)=><button key={id+':'+i} className={'draw-card '+(i<shown?'revealed':'unrevealed')} style={{'--fan':(i-(cards.length-1)/2)*3+'deg'} as React.CSSProperties} aria-label={i<shown?'Inspect '+(seasonCard(id)?.name||id):'Reveal guardian '+(i+1)} onClick={()=>i<shown?onInspect(id):setShown(Math.max(shown,i+1))}>{i<shown?<GuardianCard id={id}/>:<div className="card-back"><Sparkles size={30}/><strong>NestRune</strong><span>{i+1} / {cards.length}</span></div>}</button>)}</div>}
-<div className="theater-actions">{stage==='sealed'?<button className="gold" onClick={()=>setStage('opening')}><Sparkles size={17}/>Open the magic</button>:stage==='opening'?<button className="outline" onClick={()=>setStage('draw')}>Skip animation</button>:shown<cards.length?<><button className="gold" onClick={()=>setShown(shown+1)}>Reveal next guardian <Sparkles size={17}/></button><button className="outline" onClick={()=>setShown(cards.length)}>Reveal all</button></>:<><button className="gold" onClick={onDone}>See your collection <ArrowRight size={17}/></button><button className="outline" onClick={()=>{setShown(0);setStage('sealed')}}><RotateCcw size={16}/>Replay opening</button></>}</div><p className="disclaimer">{saved?'Your draw is already saved. Replay reveals the same cards.':'Animation demo only. These sample cards are not saved to your collection.'} No purchase, monetary value, or limited-edition claim.</p></div>}
+export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:boolean;cards:string[];pack:string;onInspect:(id:string)=>void;onDone:()=>void}){
+ const [stage,setStage]=useState<'sealed'|'opening'|'draw'>('sealed');
+ const [shown,setShown]=useState(0);
+ const [sound,setSound]=useState(false);
+ const [reduced,setReduced]=useState(false);
+ const pointer=useRef<{x:number;y:number;id:number}|null>(null);
+ const started=useRef(false);
+ const p=packDefinitions.find(x=>x.id===pack)||packDefinitions[0];
+ useEffect(()=>{const q=window.matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduced(q.matches);sync();q.addEventListener('change',sync);return()=>q.removeEventListener('change',sync)},[]);
+ useEffect(()=>{if(stage!=='opening')return;const t=setTimeout(()=>setStage('draw'),reduced?0:1500);return()=>clearTimeout(t)},[stage,reduced]);
+ function chime(reveal=false){
+  if(!sound)return;
+  try{
+   const audio=new AudioContext();const gain=audio.createGain();gain.connect(audio.destination);
+   const start=audio.currentTime;gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.035,start+.035);gain.gain.exponentialRampToValueAtTime(.001,start+.48);
+   for(const [i,frequency] of (reveal?[523.25,659.25]:[293.66,440,587.33]).entries()){const tone=audio.createOscillator();tone.type='sine';tone.frequency.value=frequency;tone.connect(gain);tone.start(start+i*.075);tone.stop(start+.5);if(i===(reveal?1:2))tone.onended=()=>{void audio.close().catch(()=>{})}}
+   void audio.resume().catch(()=>{void audio.close().catch(()=>{})});
+  }catch{/* Sound is optional; never block a reveal. */}
+ }
+ function begin(){
+  if(stage!=='sealed'||started.current)return;
+  started.current=true;chime();setStage(reduced?'draw':'opening')
+ }
+ function revealTo(n:number){if(n<=shown)return;chime(true);setShown(Math.min(cards.length,n))}
+ const finished=stage==='draw'&&shown===cards.length;
+ return <div className={awakening.theater}>
+  <div className="eyebrow">THE AWAKENING · {p.name.toUpperCase()} PACK</div>
+  <h2 aria-live="polite">{stage==='sealed'?'Awaken your Guardians.':stage==='opening'?'The runes are coming alive…':finished?'Your nest just grew.':'Meet your Guardians.'}</h2>
+  {stage!=='draw'?<>
+   <div className={awakening.stage+' '+(stage==='opening'?awakening.opening:'')}>
+    <div className={awakening.circle} aria-hidden="true"/>
+    <div className={awakening.energy} aria-hidden="true">{Array.from({length:18},(_,i)=><span key={i} style={{'--angle':i*20+'deg','--delay':(i%4)*.055+'s'} as React.CSSProperties}/>)}</div>
+    <button type="button" className={awakening.packButton} aria-label="Unseal pack — tap or swipe horizontally" disabled={stage==='opening'} onClick={begin}
+     onPointerDown={e=>{if(stage==='sealed'&&e.isPrimary){pointer.current={x:e.clientX,y:e.clientY,id:e.pointerId};e.currentTarget.setPointerCapture(e.pointerId)}}}
+     onPointerUp={e=>{const s=pointer.current;pointer.current=null;if(s&&s.id===e.pointerId&&Math.abs(e.clientX-s.x)>42&&Math.abs(e.clientX-s.x)>Math.abs(e.clientY-s.y)*1.2)begin()}}
+     onPointerCancel={()=>{pointer.current=null}}>
+      <span className={awakening.wrapper}><PackArtwork packId={p.id}/><span className={awakening.seal} aria-hidden="true"/></span>
+    </button>
+   </div>
+   <p className={awakening.hint}>{stage==='sealed'?'Swipe across the golden seal or tap to open.':'Unsealing your pack…'}</p>
+  </>:<>
+   <div className={awakening.progress} aria-live="polite">{shown} / {cards.length} Guardians revealed</div>
+   <div className={awakening.grid}>
+    {cards.map((id,i)=>{const c=seasonCard(id);const visible=i<shown;const color=visible?(themeColors[c?.theme||'']||'#edc781'):'#edc781';return <button type="button" key={id+':'+i} className={awakening.card} style={{'--element':color} as React.CSSProperties}
+     aria-label={visible?'Inspect '+(c?.name||id):'Reveal Guardian '+(i+1)}
+     onClick={()=>visible?onInspect(id):revealTo(i+1)}>
+     {visible?<><div className={awakening.cardFace}><GuardianCard id={id}/></div><span className={awakening.caption}>{c?.name||'Guardian'}<small>{c?.theme||''}{c?.rarity?' · '+c.rarity:''}</small></span></>:<div className={awakening.back}><Sparkles size={30}/><strong>NestRune</strong><small>{i+1} / {cards.length}</small></div>}
+    </button>})}
+   </div>
+  </>}
+  <div className={awakening.actions}>
+   {stage==='sealed'?<button className="gold" onClick={begin}><Sparkles size={17}/>Unseal pack</button>:stage==='opening'?<button className="outline" onClick={()=>setStage('draw')}>Skip animation</button>:!finished?<><button className="gold" onClick={()=>revealTo(shown+1)}>Reveal next Guardian <Sparkles size={17}/></button><button className="outline" onClick={()=>revealTo(cards.length)}>Reveal all</button></>:<><button className="gold" onClick={onDone}>See your collection <ArrowRight size={17}/></button><button className="outline" onClick={()=>{started.current=false;setShown(0);setStage('sealed')}}><RotateCcw size={16}/>Replay opening</button></>}
+   <button type="button" className="outline" aria-pressed={sound} onClick={()=>setSound(v=>!v)}>Sound {sound?'on':'off'}</button>
+  </div>
+  <p className={awakening.note}>{saved?'Your draw is already saved. Replay reveals the same cards.':'Animation demo only. These sample cards are not saved to your collection.'} No purchase, monetary value, or limited-edition claim.</p>
+ </div>
+}
