@@ -5,7 +5,7 @@ import {paidGuardianPacks,paidPackById,paidPackConfigurationMatches} from './pai
 
 export type StoreCard={id:string;rarity:string;status:string;release_status:string;is_collectible:boolean;is_pack_eligible:boolean;art:string|null;art_status:string};
 export type StorePack={id:string;name:string;count:number;price_cents:number;currency:string;sale_enabled:boolean;drop_version:string;drops:{card:string;weight:number}[]};
-export type PackCatalog={paymentsEnabled:boolean;paymentMode:string;publicSignupsEnabled?:boolean;packs:StorePack[];cards:StoreCard[];commonSupply?:{capActive:boolean;remaining:number;commonPullCap:number}};
+export type PackCatalog={paymentsEnabled:boolean;paymentMode:string;guestCheckout?:boolean;publicSignupsEnabled?:boolean;packs:StorePack[];cards:StoreCard[];commonSupply?:{capActive:boolean;remaining:number;commonPullCap:number}};
 export const packHero={src:'/art/nestrune-pack-hero.webp',width:1672,height:941};
 const rarityOrder=['common','uncommon','rare','epic','ultra','legendary'];
 export function storefrontPacks(store:PackCatalog|null){
