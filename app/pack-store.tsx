@@ -5,6 +5,7 @@ import {ArrowRight,Leaf,Gem,Shield,Crown} from 'lucide-react';
 import {storefrontPacks,checkoutRequest,freePoolCount,type PackCatalog} from '@/lib/pack-store';
 import {freePackAction,type FreePackClaim} from '@/lib/free-pack';
 import PackArtwork from './pack-artwork';
+import {paidGuardianPacks,paidPackContents} from '@/lib/paid-guardian-packs';
 const icons={hatchling:Leaf,nest:Gem,guardian:Shield,royal:Crown};
 
 export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedIn,accountReady,claims}:{busy:boolean;onPreview:(pack:string)=>void;onFree:(pack:string)=>void;onOpen:(id:string)=>void;onReplay:(opening:NonNullable<FreePackClaim['opening']>)=>void;signedIn:boolean;accountReady:boolean;claims:FreePackClaim[]}){
@@ -38,6 +39,21 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
   {error&&<p role="alert" className="notice error">{error} <Link href="/auth">Sign in</Link></p>}{loadFailed&&<p role="status">Pack availability could not be loaded. Purchases and saved openings are paused; animation previews remain available.</p>}
   <p className="store-disclosure">Digital cards only. The Founding Flight beta pull pool expands as eligible Guardians are published. Each available pack can be claimed once per account in the current beta release. Animation previews do not award cards. Available free beta openings require sign-in and save eligible pulls to My Nest; limits apply. Crowdfunding supporter rewards are kept separate from randomized pulls while commercial launch safeguards are completed.</p>
   {store?.commonSupply?.capActive&&<p className="store-disclosure">Founding Common beta supply: {store.commonSupply.remaining.toLocaleString()} of {store.commonSupply.commonPullCap.toLocaleString()} awards remain.</p>}
+  <section className="panel" style={{margin:'24px 20px',padding:20}} aria-labelledby="paid-guardian-title">
+   <div className="eyebrow">OPTIONAL DIGITAL COLLECTIONS · PREVIEW</div>
+   <h2 id="paid-guardian-title">Discover more Guardians.</h2>
+   <p>Keep earning free rewards by playing Rune Dungeons, or choose a fixed collection of Guardians. Every card is disclosed before purchase. Proposed prices and contents are subject to release approval.</p>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))',gap:14}}>
+    {paidGuardianPacks.map(p=><article key={p.id} className="panel" style={{padding:16,minWidth:0,background:'#102d32'}}>
+     <div style={{maxWidth:145,margin:'0 auto'}}><PackArtwork packId={p.artPack}/></div>
+     <div className="eyebrow">{p.tag}</div><h3>{p.name}</h3>
+     <p className="store-price">{new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(p.priceCents/100)}</p>
+     <p>{p.cards.length} digital {p.cards.length===1?'Guardian':'Guardians'} · fixed contents</p>
+     <ul style={{paddingLeft:18,fontSize:13,lineHeight:1.7}}>{paidPackContents(p).map(card=><li key={card.id}>{card.name} · {card.rarity}</li>)}</ul>
+     <button className="outline" disabled style={{width:'100%',minHeight:44}}>Coming soon · purchases off</button>
+    </article>)}
+   </div><p className="store-disclosure">No payment required to play. Digital collectibles only, no cash redemption or promised resale value.</p>
+  </section>
   <div className="store-policy-links"><Link href="/terms">Terms</Link><Link href="/refunds">Refund information</Link><Link href="/support">Support</Link></div>
  </section>;
 }
