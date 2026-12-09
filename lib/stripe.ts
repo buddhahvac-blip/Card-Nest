@@ -15,6 +15,15 @@ export function stripeKeyMode(key:string|undefined):StripeKeyMode{
   return 'unknown';
 }
 
+// Sandbox checkout is restricted to this isolated QA deployment and database.
+export function isolatedCheckoutQA(env:NodeJS.ProcessEnv=process.env){
+  return env.CARDNEST_SANDBOX_CHECKOUT==='true'&&env.VERCEL_ENV==='preview'&&
+    env.VERCEL_GIT_COMMIT_REF==='fix/paid-checkout-test-readiness'&&env.CARDNEST_PAYMENT_MODE==='test'&&
+    stripeKeyMode(env.STRIPE_SECRET_KEY)==='test'&&
+    env.APP_URL==='https://card-nest-git-fix-paid-checkout-test-readiness-buddhahvac-3696.vercel.app'&&
+    (()=>{try{return new URL(env.DATABASE_URL||'').hostname==='ep-summer-frost-bev8jx7u-pooler.c-9.us-east-2.aws.neon.tech'}catch{return false}})();
+}
+
 export function paymentReadiness(env:NodeJS.ProcessEnv=process.env){
   const mode=paymentMode(env);
   const keyMode=stripeKeyMode(env.STRIPE_SECRET_KEY);
@@ -22,7 +31,7 @@ export function paymentReadiness(env:NodeJS.ProcessEnv=process.env){
   const appUrlConfigured=!!appUrl;
   const appUrlSecure=appUrl.startsWith('https://');
   const webhookSecretConfigured=!!env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_');
-  const paymentsEnabledFlag=env.PAYMENTS_ENABLED==='true';
+  const paymentsEnabledFlag=env.PAYMENTS_ENABLED==='true'||isolatedCheckoutQA(env);
   const founderApproved=env.CARDNEST_FOUNDER_PAYMENT_APPROVAL==='true';
   const commercialPolicyApproved=env.CARDNEST_COMMERCIAL_POLICY_APPROVAL==='true';
   const keyMatchesMode=keyMode===mode;
@@ -71,5 +80,5 @@ export function requirePayments(){
 export function stripeEventMatchesConfiguredMode(livemode:boolean,env:NodeJS.ProcessEnv=process.env){
   const mode=paymentMode(env);
   const keyMode=stripeKeyMode(env.STRIPE_SECRET_KEY);
-  return keyMode===mode&&livemode===(mode==='live');
+  return keyMode===mode&&livemode===(mode==='live')&&(env.CARDNEST_SANDBOX_CHECKOUT!=='true'||isolatedCheckoutQA(env));
 }
