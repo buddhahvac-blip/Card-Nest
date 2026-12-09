@@ -10,11 +10,21 @@ import {Sparkles,ArrowRight,RotateCcw,HeartPulse,ShieldCheck,Flame,Droplets,Leaf
 import {showcaseFor} from '@/lib/showcase';
 import ShowcaseCard from './showcase-card';
 import commonMasterArt from '@/data/common-master-art.json';
-async function getArt():Promise<Record<string,string>>{
- const response=await fetch('/api/season-art',{cache:'no-store'});
- if(!response.ok)return {};
- const data=await response.json();
- return data?.art&&typeof data.art==='object'?data.art:{};
+// Share the public artwork manifest between card instances. Avoid a request
+// per visible card when switching between collection and pack views.
+let artCache:{value:Record<string,string>;expires:number}|null=null;
+let artRequest:Promise<Record<string,string>>|null=null;
+function getArt():Promise<Record<string,string>>{
+ if(artCache&&artCache.expires>Date.now())return Promise.resolve(artCache.value);
+ if(!artRequest)artRequest=(async()=>{
+  const response=await fetch('/api/season-art',{cache:'no-store'});
+  if(!response.ok)return {};
+  const data=await response.json();
+  const value:Record<string,string>=data?.art&&typeof data.art==='object'?data.art:{};
+  artCache={value,expires:Date.now()+30000};
+  return value;
+ })().finally(()=>{artRequest=null});
+ return artRequest;
 }
 const legacyBadgeFixes: Record<number,{label:string;Icon:any}>={7:{label:'Support',Icon:HeartPulse},8:{label:'Warden',Icon:ShieldCheck}};
 const themeBadgeIcons: Record<string,{label:string;Icon:any;slug:string}>={Ember:{label:'Ember',Icon:Flame,slug:'ember'},Tide:{label:'Tide',Icon:Droplets,slug:'tide'},Bloom:{label:'Bloom',Icon:Leaf,slug:'bloom'},Volt:{label:'Volt',Icon:Zap,slug:'volt'},Mystic:{label:'Mystic',Icon:Sparkles,slug:'mystic'},Shadow:{label:'Shadow',Icon:Moon,slug:'shadow'}};
