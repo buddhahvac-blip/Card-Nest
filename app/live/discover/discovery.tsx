@@ -12,7 +12,7 @@ export default function Discovery(){
  async function command(cmd:DiscoveryCommand){if(busy)return;setBusy(true);setError('');try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');setView(d);if(cmd.action==='schedule'){setTitle('');setDate('')}}catch(e){setError(e instanceof Error?e.message:'Request failed')}finally{setBusy(false)}}
  if(state==='loading')return <p role="status">Loading directory…</p>;
  if(state==='disabled')return <section className={styles.stage}><h2>The discovery pilot is not open yet.</h2><p>We are preparing the schedule and independent seller channels.</p><Link href="/live">Back to Hatch Foil</Link></section>;
- if(state==='signin')return <section className={styles.stage}><h2>Sign in to the private beta</h2><Link href="/auth">Sign in</Link></section>;
+ if(state==='signin')return <section className={styles.stage}><h2>Sign in to the private beta</h2><Link className={styles.primaryLink} href="/auth?next=live-discover">Sign in</Link></section>;
  if(!view)return <p role="alert">Directory temporarily unavailable. Refresh to retry.</p>;
  const format=(s:ShowListing)=>new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(s.starts_at));
  const visible=view.shows.filter(s=>(filter==='all'||filter===s.category)&&(!savedOnly||s.saved)&&(s.title+' '+s.channel_name).toLowerCase().includes(query.trim().toLowerCase()));

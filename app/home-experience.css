@@ -184,3 +184,15 @@ nav a.active{color:#ffd992}
   .cn-brand-banner-actions{display:grid;grid-template-columns:1fr 1fr}
   .cn-brand-banner-actions .cn-primary-cta{grid-column:1/-1}
 }
+
+/* Account forms should be comfortable on phones and remain scrollable with the keyboard open. */
+.auth-shell{width:100%;max-width:520px;padding-top:clamp(28px,8vh,80px)}
+.auth-shell form input{font-size:16px;min-height:48px}
+.auth-shell button{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.auth-shell button:focus-visible,.auth-shell input:focus-visible,.auth-shell a:focus-visible{outline:2px solid #ffda96;outline-offset:3px}
+@media(max-width:560px){
+  .cn-battle-card{width:min(140px,100%)}
+  .cn-brand-banner-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cn-brand-banner-actions>*{min-width:0;white-space:normal;text-align:center}
+  .cn-brand-banner-actions .cn-primary-cta{min-height:48px}
+}

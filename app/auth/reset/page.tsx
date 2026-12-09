@@ -2,20 +2,22 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {createAuthClient} from '@neondatabase/auth/next';
+import {authReturnQuery} from '@/lib/free-pack';
 const client=createAuthClient();
 
 export default function ResetPassword(){
  const [token,setToken]=useState('');
+ const [returnQuery,setReturnQuery]=useState('');
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
 
  useEffect(()=>{
-  queueMicrotask(()=>setToken(new URLSearchParams(window.location.search).get('token')||''))
+  queueMicrotask(()=>{const q=new URLSearchParams(window.location.search);setToken(q.get('token')||'');setReturnQuery(authReturnQuery(q.get('next'),q.get('room')))})
  },[]);
 
- return <main className="shell" style={{maxWidth:520,paddingTop:80}}>
+ return <main className="shell auth-shell">
   <Link className="brand" href="/">✧ NestRune</Link>
   <h1 className="page-title">Set your NestRune password.</h1>
   <p>Create a strong password for your account. This password is sent directly to Neon Auth and is never stored in NestRune application code.</p>
@@ -28,7 +30,7 @@ export default function ResetPassword(){
    try{
     const r=await client.resetPassword({newPassword:password,token});
     if(r.error)setError(r.error.message||'Could not set the password.');
-    else window.location.assign('/auth')
+    else window.location.assign('/auth'+returnQuery)
    }catch{setError('Could not set the password. Request a new setup link and try again.')}
    finally{setBusy(false)}
   }}>

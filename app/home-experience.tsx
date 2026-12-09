@@ -9,7 +9,7 @@ import {seasonCard} from '@/lib/season-manifest';
 type Props={go:(page:string)=>void};
 
 function scrollTo(id:string){
-  document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById(id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
 
 export default function HomeExperience({go}:Props){

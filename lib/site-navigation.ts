@@ -39,6 +39,13 @@ export const navigationGroups: readonly NavigationGroup[] = [
   ]},
 ];
 
+// The mobile drawer leads with the three main collector paths, not a second level of menus.
+export const navigationMobileQuickLinks:readonly NavigationItem[]=[
+ {label:'Pokémon',href:'/pokemon-collectibles'},
+ {label:'One Piece',href:'/one-piece-collectibles'},
+ {label:'Hatch Foil Live',href:'/live'},
+];
+
 export const navigationHome: NavigationItem = {label:'NestRune home',href:'/#Explore',section:'Explore'};
 export const navigationPacks: NavigationItem = {label:'Free Packs',href:'/#packs'};
 export const navigationAccount: NavigationItem = {label:'My Nest',href:'/#My%20Nest',section:'My Nest'};

@@ -16,8 +16,22 @@ export function freePackAction({claim,available,signedIn,signupsEnabled}:{claim?
  return 'claim';
 }
 
-export function authDestination(next:string|null){
- return next==='packs'?'/#packs':'/#My%20Nest';
+const practiceRoomCode=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const validPracticeRoom=(room:string|null):room is string=>!!room&&practiceRoomCode.test(room);
+
+export function authReturnQuery(next:string|null,room:string|null=null){
+ if(!['packs','live-discover','live-sellers','live-practice'].includes(next??''))return '';
+ const params=new URLSearchParams({next:next!});
+ if(next==='live-practice'&&validPracticeRoom(room))params.set('room',room);
+ return '?'+params.toString();
+}
+
+export function authDestination(next:string|null,room:string|null=null){
+ if(next==='packs')return '/#packs';
+ if(next==='live-discover')return '/live/discover';
+ if(next==='live-sellers')return '/live/sellers';
+ if(next==='live-practice')return '/live/practice'+(validPracticeRoom(room)?'?room='+encodeURIComponent(room):'');
+ return '/#My%20Nest';
 }
 
 export function freePackStatusRequest(userId:string){

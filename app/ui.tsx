@@ -39,7 +39,7 @@ useEffect(()=>{const mc=(document as any).modelContext;if(!mc?.registerTool)retu
 async function action(type:string,payload:any={}){setBusy(true);setError('');try{const r=await fetch('/api/nest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:type,...payload})});const d:any=await r.json();if(!r.ok)throw Error(d.error||'Please try again.');return d}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
 async function openPack(pack='hatchling'){trackBeta('pack-preview',pack);const d=await action('claim',{pack});await load();if(d){setOpening(d);setModal('pack')}}
 async function openSavedPack(id:string){const d=await action('open',{entitlement:id});await load();if(d){setOpening(d);setModal('pack')}}
-function goPacks(){go('Explore');requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('packs')?.scrollIntoView({behavior:'smooth'})))}
+function goPacks(){go('Explore');requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('packs')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})))}
 function view(id='sproutling-001'){trackBeta('card-view',id);setSelectedCard(id);setModal('card');setFlip(false);setZoom(1);setTilt({x:0,y:0})}
 const selectedDefinition=seasonManifest.find(c=>c.id===selectedCard)||seasonManifest[0];const currentCard={...selectedDefinition,family:selectedDefinition.theme};
 return <><SiteNavigation page={page} go={go} goPacks={goPacks}/><main className="shell">{error&&<div role="alert" className="notice error">{error}{error.includes('Sign in')&&<a href="/auth" target="_top"> · Sign in to NestRune</a>}</div>}

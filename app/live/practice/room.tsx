@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {nextPracticeBid,type RoomView} from '@/lib/live-room-view';
 import type {RoomCommand} from '@/lib/live-room';
 import {priceCents} from '@/lib/live-rehearsal';
+import {authReturnQuery,validPracticeRoom} from '@/lib/free-pack';
 import styles from '../live.module.css';
 import VideoPilot from './video-pilot';
 import ChatPilot from './chat-pilot';
@@ -14,6 +15,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PracticeRoom(){
  const [room,setRoom]=useState(''),[join,setJoin]=useState(''),[view,setView]=useState<RoomView|null>(null);
+ const [invitedRoom,setInvitedRoom]=useState('');
  const [access,setAccess]=useState<'loading'|'disabled'|'signin'|'ready'|'error'>('loading'),[canHost,setCanHost]=useState(false);
  const [title,setTitle]=useState('Hatch Foil Singles Night'),[name,setName]=useState(''),[kind,setKind]=useState<'fixed'|'auction'>('auction'),[price,setPrice]=useState('5.00'),[duration,setDuration]=useState(30);
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[connection,setConnection]=useState(''),[copyMessage,setCopyMessage]=useState('');
@@ -30,6 +32,8 @@ export default function PracticeRoom(){
  }
  useEffect(()=>{
   const controller=new AbortController();
+  const invite=new URLSearchParams(window.location.search).get('room');
+  if(validPracticeRoom(invite))setInvitedRoom(invite);
   fetch(api,{signal:controller.signal,cache:'no-store'}).then(async r=>{
    if(r.status===401){setAccess('signin');return}
    if(!r.ok)throw Error('Practice service unavailable.');
@@ -79,7 +83,7 @@ export default function PracticeRoom(){
  const seconds=active?.ends_at?Math.max(0,Math.ceil((Date.parse(active.ends_at)-now)/1000)):0;
  if(access==='loading')return <p role="status">Checking shared practice availability…</p>;
  if(access==='disabled')return <section className={styles.stage}><h2>Shared rooms are not enabled yet.</h2><p>Use the local camera and running order rehearsal while the shared test environment is prepared.</p><Link href="/live/studio">Return to local rehearsal ↗</Link></section>;
- if(access==='signin')return <section className={styles.stage}><h2>Verified beta account required</h2><p>Sign in, then reopen the shared practice room link.</p><Link href="/auth">Sign in ↗</Link></section>;
+ if(access==='signin')return <section className={styles.stage}><h2>Verified beta account required</h2><p>Sign in with a verified beta account. We’ll return you to your practice room or the invitation.</p><Link className={styles.primaryLink} href={'/auth'+authReturnQuery('live-practice',invitedRoom)}>Sign in ↗</Link></section>;
  if(access==='error')return <p role="alert">The practice service could not be reached. Reload to try again.</p>;
  if(!view)return <section className={styles.workspace}>
   <div className={styles.stage}><h2>Join a practice room</h2><form className={styles.form} onSubmit={e=>{e.preventDefault();if(uuid.test(join.trim()))choose(join.trim());else setError('Enter the room code from your invitation.')}}><label>Room code<input value={join} onChange={e=>setJoin(e.target.value)} maxLength={36} required placeholder="Invitation room code"/></label><button disabled={pending}>Join room</button></form>{room&&<p role="status">{connection||'Connecting to room…'}</p>}{error&&<p role="alert">{error}</p>}</div>

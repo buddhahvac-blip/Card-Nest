@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {navigationGroups,navigationHome,navigationAccount,navigationPacks} from '../lib/site-navigation';
+import {navigationGroups,navigationHome,navigationAccount,navigationPacks,navigationMobileQuickLinks} from '../lib/site-navigation';
 
 test('grouped navigation retains existing destinations and new collector entry points',()=>{
  const items=[navigationHome,navigationAccount,navigationPacks,...navigationGroups.flatMap(g=>g.items)];
@@ -33,4 +33,17 @@ test('home uses original artwork, preserved links and responsive disclosure menu
    assert.equal(bytes.toString('ascii',8,12),'WEBP');
    assert.ok(bytes.length < 500_000, name+' is optimized for web');
  }
+});
+
+test('mobile navigation exposes direct collector paths and retains thumb-friendly access',()=>{
+ assert.deepEqual(navigationMobileQuickLinks.map(i=>i.href),['/pokemon-collectibles','/one-piece-collectibles','/live']);
+ const header=readFileSync('app/site-navigation.tsx','utf8');
+ const css=readFileSync('app/site-navigation.module.css','utf8');
+ const auth=readFileSync('app/auth/page.tsx','utf8');
+ const live=readFileSync('app/live/practice/room.tsx','utf8');
+ assert.match(header,/navigationMobileQuickLinks\.map/);
+ assert.match(css,/\.quickLinks\{display:none\}/);
+ assert.match(css,/\.quickLinks a\{[^}]*min-height:44px/);
+ assert.match(auth,/authDestination\(q\.get\('next'\),q\.get\('room'\)\)/);
+ assert.match(live,/authReturnQuery\('live-practice',invitedRoom\)/);
 });

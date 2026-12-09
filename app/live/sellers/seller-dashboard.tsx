@@ -14,7 +14,7 @@ export default function SellerDashboard(){
  }
  if(mode==='loading')return <p role="status">Checking seller pilot access…</p>;
  if(mode==='disabled')return <section className={styles.stage}><h2>Independent seller applications are not open yet.</h2><p>We’re preparing a private pilot before welcoming streamers. No payments or public broadcasts are available.</p><Link href="/live">Return to Hatch Foil Live</Link></section>;
- if(mode==='signin')return <section className={styles.stage}><h2>Verified beta account required</h2><Link href="/auth">Sign in to NestRune</Link></section>;
+ if(mode==='signin')return <section className={styles.stage}><h2>Verified beta account required</h2><Link className={styles.primaryLink} href="/auth?next=live-sellers">Sign in to NestRune</Link></section>;
  if(!view)return <p role="alert">Seller studio unavailable. Reload to retry.</p>;
  return <div className={styles.workspace}>
   <section className={styles.stage}>

@@ -68,3 +68,21 @@
   .freePacks svg{display:none}
 }
 @media(max-width:340px){.brand{font-size:19px}.crest{width:28px;height:28px}.header{padding:7px 6px}}
+
+/* Mobile collector shortcuts and thumb-friendly navigation, without changing the desktop layout. */
+.quickLinks{display:none}
+@media(max-width:960px){
+  .header{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  .brand{min-width:0;min-height:44px;overflow:hidden}
+  .brand>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mobileToggle{order:0}
+  .actions{margin-left:0}
+  .quickLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 9px}
+  .quickLinks a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 6px;border:1px solid #c7ae7150;border-radius:8px;color:#f4e5ba;font-size:14px;font-weight:700;text-align:center;line-height:1.35;text-decoration:none}
+  .quickLinks a:last-child{grid-column:1/-1;background:#d9b87317}
+  .header .nav{max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px)}
+}
+@media(max-width:340px){
+  .header{gap:4px;padding-inline:6px}
+  .freePacks{padding-inline:6px;font-size:11px}
+}

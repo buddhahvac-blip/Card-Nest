@@ -29,3 +29,16 @@
 .discoveryBand{padding:clamp(20px,4vw,40px);margin-top:25px;border:1px solid #cba66148;border-radius:20px;background:linear-gradient(120deg,#19383c,#122431);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.discoveryFoot{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid #cba66148;padding-top:22px;margin-top:45px;color:#bccdc8;font-size:13px}.discoveryFoot a{color:#f1d491}
 @media(max-width:760px){.discoveryHero{grid-template-columns:1fr;padding:40px 0 24px}.discoveryVisual{min-height:310px;aspect-ratio:auto}.discoveryGrid{grid-template-columns:1fr}.discoveryActions>*{flex:1 1 220px;text-align:center}.discoveryNav{gap:12px}}
 .roomSidebar{display:grid;gap:16px;min-width:0}.chatPanel{min-width:0;background:linear-gradient(145deg,#142e37,#10222c);border:1px solid #cba66148;border-radius:18px;padding:18px;display:grid;gap:12px}.chatHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.chatHeader h2{font-size:20px;color:#f9dca0;margin-top:5px}.chatPanel .note{font-size:12px;margin:0}.chatMessages{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:250px;overflow-y:auto;overscroll-behavior:contain}.chatMessages li{padding:10px;border-radius:10px;background:#0c2028;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.chatMessages li>div:first-child{flex:1;min-width:130px;overflow-wrap:anywhere}.chatAlias{font-size:11px;font-weight:800;color:#e4c17e}.chatMessages li p{font-size:14px;margin-top:4px}.chatChoices,.chatModeration{display:flex;gap:6px;flex-wrap:wrap}.chatPanel .chatChoices button,.chatPanel .chatModeration button,.chatPanel .chatSmall{border-color:#b5c6c75e;background:#213c43;color:#f0eadb;font-size:12px;padding:8px 10px;min-height:44px}.chatPanel .chatChoices button:hover:not(:disabled),.chatPanel .chatModeration button:hover:not(:disabled),.chatPanel .chatSmall:hover:not(:disabled){background:#31565b}
+
+/* Leave room for the featured lot and controls below the video on handheld screens. */
+@media(max-width:760px){
+  .discoveryNav{gap:6px 12px}
+  .discoveryNav a,.discoveryFoot a{display:inline-flex;align-items:center;min-height:44px}
+  .portraitScreen{max-height:46vh;max-height:min(46dvh,420px)}
+  .discoveryCopy h1{font-size:clamp(42px,12vw,78px);overflow-wrap:anywhere}
+  .discoveryActions>*{min-width:0}
+  .shell input,.shell select,.shell button{max-width:100%}
+  .feature button{min-height:48px}
+  .shell .mic{min-height:44px;align-items:center}
+  .shell .mic input{width:20px;height:20px;flex:none}
+}

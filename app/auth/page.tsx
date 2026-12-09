@@ -2,7 +2,7 @@
 import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {createAuthClient} from '@neondatabase/auth/next';
-import {authDestination} from '@/lib/free-pack';
+import {authDestination,authReturnQuery} from '@/lib/free-pack';
 const client=createAuthClient();
 
 export default function Auth(){
@@ -14,7 +14,8 @@ export default function Auth(){
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [destination,setDestination]=useState('/#My%20Nest');
- useEffect(()=>{const q=new URLSearchParams(window.location.search);if(q.get('mode')==='signup')setMode('signup');setDestination(authDestination(q.get('next')))},[]);
+ const [returnQuery,setReturnQuery]=useState('');
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);if(q.get('mode')==='signup')setMode('signup');setDestination(authDestination(q.get('next'),q.get('room')));setReturnQuery(authReturnQuery(q.get('next'),q.get('room')))},[]);
 
  function switchMode(next:'signin'|'signup'){
   setMode(next);setError('');setMessage('');
@@ -26,7 +27,7 @@ export default function Auth(){
   try{
    const r=await client.requestPasswordReset({
     email,
-    redirectTo:window.location.origin+'/auth/reset'
+    redirectTo:window.location.origin+'/auth/reset'+returnQuery
    });
    if(r.error)setError(r.error.message||'Could not send the password setup email.');
    else setMessage('Check your email for the secure NestRune password setup link.')
@@ -54,7 +55,7 @@ export default function Auth(){
   }finally{setBusy(false)}
  }
 
- return <main className="shell" style={{maxWidth:520,paddingTop:80}}>
+ return <main className="shell auth-shell">
   <Link className="brand" href="/">✧ NestRune</Link>
   <h1 className="page-title">{mode==='signup'?'Join the First Flight.':'Welcome to your nest.'}</h1>
   <p>{mode==='signup'?'Create a free beta account to save Guardians, open beta packs, and keep Rune Dungeon progress across devices.':'Sign in to continue building your NestRune collection and progression.'}</p>
@@ -65,9 +66,9 @@ export default function Auth(){
   </div>
 
   <form className="panel" onSubmit={submit}>
-   {mode==='signup'&&<label>Display name<input type="text" autoComplete="name" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>}
-   <label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-   <label>Password<input type="password" minLength={8} autoComplete={mode==='signup'?'new-password':'current-password'} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+   {mode==='signup'&&<label>Display name<input id="display-name" name="name" type="text" autoComplete="name" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>}
+   <label>Email<input id="email" name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+   <label>Password<input id={mode==='signup'?'new-password':'current-password'} name="password" type="password" minLength={8} autoComplete={mode==='signup'?'new-password':'current-password'} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
    {mode==='signup'&&<small>Use at least 8 characters. Beta accounts are free; paid packs remain disabled during launch testing.</small>}
    {error&&<p role="alert">{error}</p>}
    {message&&<p role="status">{message}</p>}

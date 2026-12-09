@@ -3,7 +3,7 @@
 import {useEffect,useId,useRef,useState,type MouseEvent} from 'react';
 import {ChevronDown,Gift,Menu,UserRound,X} from 'lucide-react';
 import Image from 'next/image';
-import {navigationGroups,navigationHome,navigationPacks,navigationAccount,type NavigationItem} from '@/lib/site-navigation';
+import {navigationGroups,navigationHome,navigationPacks,navigationAccount,navigationMobileQuickLinks,type NavigationItem} from '@/lib/site-navigation';
 import styles from './site-navigation.module.css';
 
 type Props={page?:string;go?:(page:string)=>void;goPacks?:()=>void};
@@ -63,6 +63,9 @@ export default function SiteNavigation({page,go,goPacks}:Props){
       {mobileOpen?<X size={22}/>:<Menu size={22}/>}
     </button>
     <nav id={id+'-nav'} className={`${styles.nav} ${mobileOpen?styles.mobileOpen:''}`} aria-label="Main navigation">
+      <div className={styles.quickLinks} aria-label="Quick collector links">
+        {navigationMobileQuickLinks.map(item=><a key={item.href} href={item.href} onClick={event=>activate(event,item)}>{item.label}</a>)}
+      </div>
       {navigationGroups.map((group,index)=>{
         const expanded=openGroup===group.label;
         const active=group.items.some(current);
