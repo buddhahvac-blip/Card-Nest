@@ -1,7 +1,7 @@
 import {database} from '@/lib/postgres';
 import {json,failure} from '@/lib/http';
 import {releaseSupply} from '@/lib/release-supply';
-import {paymentReadiness} from '@/lib/stripe';
+import {paymentReadiness,isolatedCheckoutQA} from '@/lib/stripe';
 import {isPreviewCollectible,packDefinitions,previewDropVersion,previewPackDrops} from '@/lib/catalog';
 import commonMasterArt from '@/data/common-master-art.json';
 
@@ -29,6 +29,6 @@ export async function GET(){
    const currentPreview=!pack.sale_enabled&&pack.drop_version.startsWith('preview-')&&packDefinitions.some(def=>def.id===pack.id);
    return currentPreview?{...pack,drop_version:previewDropVersion,drops:previewPackDrops(pack.id,uploadedEligible)}:pack;
   });
-  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady,paymentMode:payment.mode,plannedTotal:369,publicSignupsEnabled:process.env.PUBLIC_SIGNUPS_ENABLED==='true'});
+  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady,guestCheckout:payment.checkoutReady&&isolatedCheckoutQA(),paymentMode:payment.mode,plannedTotal:369,publicSignupsEnabled:process.env.PUBLIC_SIGNUPS_ENABLED==='true'});
  }catch(e){return failure(e)}
 }
