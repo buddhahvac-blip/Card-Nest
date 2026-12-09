@@ -65,6 +65,10 @@ for(const name of ['.env','.env.local','.env.production','.env.production.local'
   const tracked=spawnSync('git',['ls-files','--error-unmatch',name],{cwd:root,stdio:'ignore'});
   if(tracked.status===0)failures.push(`Private environment file tracked in Git: ${name}`);
 }
+if(process.env.CARDNEST_SANDBOX_CHECKOUT==='true'){
+  let qaDb=false;try{qaDb=new URL(process.env.DATABASE_URL||'').hostname==='ep-summer-frost-bev8jx7u-pooler.c-9.us-east-2.aws.neon.tech'}catch{}
+  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='fix/paid-checkout-test-readiness'||process.env.CARDNEST_PAYMENT_MODE!=='test'||!process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_')||process.env.APP_URL!=='https://card-nest-git-fix-paid-checkout-test-readiness-buddhahvac-3696.vercel.app'||!qaDb||process.env.PAYMENTS_ENABLED==='true'||process.env.CARDNEST_FOUNDER_PAYMENT_APPROVAL!=='true')failures.push('Sandbox checkout must use the isolated preview, QA database and test Stripe key; commercial payments must stay disabled.');
+}
 const liveStripeKey=process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_')===true;
 if(liveStripeKey&&process.env.CARDNEST_PAYMENT_MODE!=='live')failures.push('Live Stripe key requires CARDNEST_PAYMENT_MODE=live.');
 if(process.env.PAYMENTS_ENABLED==='true'&&process.env.CARDNEST_FOUNDER_PAYMENT_APPROVAL!=='true')failures.push('Payments enabled without explicit founder approval flag.');
