@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import foil from './foil-pack.module.css';
 import {packDefinitions} from '@/lib/catalog';
 import {packHero} from '@/lib/pack-store';
 
@@ -18,13 +19,16 @@ export default function PackArtwork({packId,hero=false}:{packId?:string;hero?:bo
  const pack=packDefinitions.find(p=>p.id===packId);
  if(!pack)return null;
  return <div className={`pack-product-art pack-product-${pack.id}`}>
+  <div className={foil.foilPack} data-tier={pack.id}>
   <Image
    src={`/art/${pack.file}`}
    alt={`NestRune ${pack.name} Pack — ${pack.tone} illustrated wrapper`}
    width={pack.artCrop.width}
    height={pack.artCrop.height}
    unoptimized
-   sizes="156px"
+   sizes="(max-width: 580px) 180px, 240px"
   />
+  <span className={foil.rim} aria-hidden="true"/><span className={foil.crimp+' '+foil.top} aria-hidden="true"/><span className={foil.crimp+' '+foil.bottom} aria-hidden="true"/>
+  </div>
  </div>;
 }
