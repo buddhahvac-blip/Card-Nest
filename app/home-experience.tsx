@@ -24,7 +24,7 @@ export default function HomeExperience({go}:Props){
         <div className="cn-brand-banner-actions">
           <Link className="cn-secondary-cta" href="/pokemon-collectibles">Pokémon</Link>
           <Link className="cn-secondary-cta" href="/one-piece-collectibles">One Piece</Link>
-          <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>FREE PACKS <ArrowRight size={16}/></button>
+          <button data-traffic-click="free-packs" className="cn-primary-cta" onClick={()=>scrollTo('packs')}>FREE PACKS <ArrowRight size={16}/></button>
         </div>
       </div>
     </section>
@@ -38,8 +38,8 @@ export default function HomeExperience({go}:Props){
         <h1 id="nestrune-home-title">Collect the Guardians.<br/><span>Build your Nest.</span><br/>Enter the Battle.</h1>
         <p>Discover original digital Guardians, build your personal collection in My Nest, and explore the Garden of Lands. Start with a free beta pack when available.</p>
         <div className="cn-hero-actions">
-          <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>EXPLORE FREE BETA PACKS <ArrowRight size={17}/></button>
-          <button className="cn-secondary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD</button>
+          <button data-traffic-click="free-packs" className="cn-primary-cta" onClick={()=>scrollTo('packs')}>EXPLORE FREE BETA PACKS <ArrowRight size={17}/></button>
+          <button data-traffic-click="explore-world" className="cn-secondary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD</button>
           <Link className="cn-text-cta" href="/play">TRY NEST BATTLES ↗</Link>
         </div>
         <div className="cn-hero-proof" aria-label="NestRune Season One overview">
@@ -70,7 +70,7 @@ export default function HomeExperience({go}:Props){
         <p>Explore Hatchling (1 card), Nest (3 cards), Guardian (5 cards), and Royal Nest (7 cards). Preview the openings or sign in to claim available free beta packs and save eligible cards to My Nest. Paid purchases are not open yet.</p>
       </div>
       <div className="cn-founder-actions">
-        <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>COMPARE THE FOUR PACKS <ArrowRight size={17}/></button>
+        <button data-traffic-click="compare-packs" className="cn-primary-cta" onClick={()=>scrollTo('packs')}>COMPARE THE FOUR PACKS <ArrowRight size={17}/></button>
         <Link className="cn-secondary-cta" href="/join">JOIN THE FREE BETA</Link>
       </div>
     </section>
@@ -87,15 +87,15 @@ export default function HomeExperience({go}:Props){
         <p>Start with the part that excites you. Every path connects back to the same world, collection, and future battle system.</p>
       </div>
       <div className="cn-path-grid">
-        <button className="cn-path-card" onClick={()=>scrollTo('garden-themes')}>
+        <button data-traffic-click="discover-garden" className="cn-path-card" onClick={()=>scrollTo('garden-themes')}>
           <span className="cn-path-number">01</span><Compass size={30}/><span className="cn-path-kicker">DISCOVER</span>
           <strong>Explore the Garden</strong><p>Meet Guardians, discover themes and find the corner of the world that feels like yours.</p><span className="cn-path-link">ENTER THE LANDS <ArrowRight size={15}/></span>
         </button>
-        <button className="cn-path-card featured" onClick={()=>scrollTo('packs')}>
+        <button data-traffic-click="choose-pack" className="cn-path-card featured" onClick={()=>scrollTo('packs')}>
           <span className="cn-path-number">02</span><PackageOpen size={30}/><span className="cn-path-kicker">COLLECT</span>
           <strong>Build Your Nest</strong><p>Open Season One packs, discover rarities and give every new Guardian a place in your collection.</p><span className="cn-path-link">CHOOSE A PACK <ArrowRight size={15}/></span>
         </button>
-        <button className="cn-path-card" onClick={()=>go('Nest Battles')}>
+        <button data-traffic-click="battle" className="cn-path-card" onClick={()=>go('Nest Battles')}>
           <span className="cn-path-number">03</span><Swords size={30}/><span className="cn-path-kicker">BATTLE</span>
           <strong>Protect the Great Nest</strong><p>Turn the Guardians you love into a team built around timing, roles, counters and synergy.</p><span className="cn-path-link">PLAY THE V3 CONCEPT <ArrowRight size={15}/></span>
         </button>
@@ -111,7 +111,7 @@ export default function HomeExperience({go}:Props){
         <blockquote>Every rarity should have a reason to matter. A clever Common can still become the Guardian that wins the battle.</blockquote>
         <div className="cn-hero-actions">
           <Link className="cn-primary-cta" href="/play">PLAY PRACTICE BATTLE <ArrowRight size={17}/></Link>
-          <button className="cn-secondary-cta" onClick={()=>go('My Nest')}>BUILD YOUR NEST</button>
+          <button data-traffic-click="my-nest" className="cn-secondary-cta" onClick={()=>go('My Nest')}>BUILD YOUR NEST</button>
         </div>
         <small>V3 gameplay is an evolving prototype. Current battle values are balance targets, not final competitive rules.</small>
       </div>
@@ -136,7 +136,7 @@ export default function HomeExperience({go}:Props){
       <span className="eyebrow">SEASON ONE · THE FIRST FLIGHT</span>
       <h2>Who will join your Nest?</h2>
       <p>The world becomes personal one Guardian at a time. Meet your next teammate through the Season One pack experience below.</p>
-      <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>CHOOSE YOUR PACK <ArrowRight size={17}/></button>
+      <button data-traffic-click="choose-pack" className="cn-primary-cta" onClick={()=>scrollTo('packs')}>CHOOSE YOUR PACK <ArrowRight size={17}/></button>
     </section>
   </>;
 }
