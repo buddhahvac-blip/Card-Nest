@@ -2,6 +2,7 @@ import type {MetadataRoute} from 'next';
 import {hasSeasonArtwork,seasonManifest} from '@/lib/season-manifest';
 import {cardPath,themePath} from '@/lib/card-paths';
 import {siteUrl} from '@/lib/site';
+import guides from '@/data/collector-guides.json';
 
 export default function sitemap():MetadataRoute.Sitemap{
  const now=new Date();
@@ -25,6 +26,7 @@ export default function sitemap():MetadataRoute.Sitemap{
  for(const [path,priority,changeFrequency] of staticPaths)items.push({
   url:new URL(path,siteUrl).toString(),lastModified:now,changeFrequency,priority
  });
+ for(const guide of guides)items.push({url:new URL('/guides/'+guide.slug,siteUrl).toString(),lastModified:new Date(guide.published+'T00:00:00Z'),changeFrequency:'monthly',priority:.65});
  for(const theme of themes)items.push({
   url:new URL(themePath(theme),siteUrl).toString(),lastModified:now,changeFrequency:'weekly',priority:.72
  });
