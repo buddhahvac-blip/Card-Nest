@@ -34,7 +34,7 @@ export async function GET(){
   if(!owner)throw new RequestError('Founder access required',403);
   const p=database();
   try{
-   const [funnel,topCards,topThemes,packMix,topFavorites,daily,trafficPages,trafficClicks,affiliate,feedbackPriorities,feedbackIntent,topWishlist,topShares,cardSignals,returnReasons]=await Promise.all([
+   const [funnel,topCards,topThemes,packMix,topFavorites,daily,trafficPages,trafficClicks,trafficSources,affiliate,feedbackPriorities,feedbackIntent,topWishlist,topShares,cardSignals,returnReasons]=await Promise.all([
     p.query(`SELECT
       count(*)::int AS sessions,
       count(*) FILTER (WHERE season_views>0)::int AS season_sessions,
@@ -62,9 +62,10 @@ export async function GET(){
     p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='theme-select' AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC LIMIT 6"),
     p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='pack-preview' AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC LIMIT 4"),
     p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='favorite' AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC LIMIT 8"),
-    p.query("SELECT day,event,sum(count)::int AS count FROM analytics_daily WHERE day>=(current_date-13)::text AND NOT (event='visit' AND dimension LIKE 'click-%') GROUP BY day,event ORDER BY day"),
+    p.query("SELECT day,event,sum(count)::int AS count FROM analytics_daily WHERE day>=(current_date-13)::text AND NOT (event='visit' AND (dimension LIKE 'click-%' OR dimension LIKE 'source-%')) GROUP BY day,event ORDER BY day"),
     p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='visit' AND dimension LIKE 'page-%' AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC"),
     p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='visit' AND dimension LIKE 'click-%' AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC"),
+    p.query("SELECT dimension,sum(count)::int AS count FROM analytics_daily WHERE event='visit' AND dimension IN ('source-direct-or-unknown','source-internal','source-google','source-bing','source-yahoo','source-duckduckgo','source-instagram','source-facebook','source-tiktok','source-youtube','source-reddit','source-ai-search','source-other-referral') AND day>=(current_date-29)::text GROUP BY dimension ORDER BY count DESC"),
     p.query("SELECT subject AS slug,count(*)::int AS count FROM security_events WHERE kind='affiliate-click' AND created>=now()-interval '30 days' GROUP BY subject ORDER BY count DESC LIMIT 8").catch(()=>({rows:[]})),
     p.query("SELECT next_priority AS dimension,count(*)::int AS count FROM beta_feedback WHERE created>=now()-interval '30 days' GROUP BY next_priority ORDER BY count DESC"),
     p.query("SELECT would_collect AS dimension,count(*)::int AS count FROM beta_feedback WHERE created>=now()-interval '30 days' GROUP BY would_collect ORDER BY count DESC"),
@@ -133,7 +134,7 @@ export async function GET(){
      share:pct(Number(f.share_sessions||0),sessions),
      feedback:pct(Number(f.feedback_sessions||0),sessions)
     },
-    topCards:topCards.rows,topThemes:themes,packMix:packMix.rows,topFavorites:topFavorites.rows,daily:daily.rows,trafficPages:trafficPages.rows,trafficClicks:trafficClicks.rows,
+    topCards:topCards.rows,topThemes:themes,packMix:packMix.rows,topFavorites:topFavorites.rows,daily:daily.rows,trafficPages:trafficPages.rows,trafficClicks:trafficClicks.rows,trafficSources:trafficSources.rows,
     topWishlist:topWishlist.rows,topShares:topShares.rows,rarityInterest,themeEngagement,
     measurementNote:"Session reach is not an ordered funnel or unique-person count. Battle after save uses server receipt order within one session. Shares are share-button actions, not verified recipients. Raw action counts are exposure-biased.",
     affiliateClicks:affiliate.rows,
