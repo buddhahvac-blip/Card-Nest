@@ -34,7 +34,7 @@ export const columnFor:Record<string,string>={
 // Call within a transaction. Order is server receipt order, not an identified user journey.
 export async function recordBetaEvent(query:(sql:string,params:unknown[])=>Promise<unknown>,hash:string,event:string,dimension:string){
  // Store click counts in the existing daily table under a separate dimension namespace.
- if(event==='site-click'||(event==='visit'&&dimension.startsWith('source-'))){
+ if(event==='site-click'||(event==='visit'&&(dimension.startsWith('source-')||['conversion-signup-submitted','conversion-signup-accepted','conversion-signin-submitted','conversion-signin-accepted'].includes(dimension)))){
   await query("INSERT INTO analytics_daily(day,event,dimension,count) VALUES($1,'visit',$2,1) ON CONFLICT(day,event,dimension) DO UPDATE SET count=analytics_daily.count+1",[new Date().toISOString().slice(0,10),event==='site-click'?'click-'+dimension:dimension]);return;
  }
  const col=columnFor[event];if(!col)throw Error('Unknown event');
