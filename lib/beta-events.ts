@@ -5,8 +5,10 @@ import {showcaseArt} from './showcase';
 const ids=new Set(seasonManifest.map(c=>c.id));
 const cardDimension=z.string().refine(id=>ids.has(id),'Unknown guardian');
 const session=z.string().uuid();
+export const trafficClickIds=["free-packs","compare-packs","explore-world","choose-pack","discover-garden","battle","my-nest","join-beta","sign-in","create-account","pokemon","one-piece","shop","hatch-foil-live","retail-partners","season-one","live-discover","preview-hatchling","preview-nest","preview-guardian","preview-royal","claim-hatchling","claim-nest","claim-guardian","claim-royal"] as const;
 export const eventSchema=z.discriminatedUnion('event',[
  z.strictObject({event:z.literal('visit'),session,dimension:z.string().max(64).regex(/^[a-z0-9_-]*$/i).optional()}),
+ z.strictObject({event:z.literal('site-click'),session,dimension:z.enum(trafficClickIds)}),
  z.strictObject({event:z.literal('season-view'),session}),
  z.strictObject({event:z.literal('discover-view'),session}),
  z.strictObject({event:z.literal('battle-view'),session}),
@@ -31,6 +33,10 @@ export const columnFor:Record<string,string>={
 };
 // Call within a transaction. Order is server receipt order, not an identified user journey.
 export async function recordBetaEvent(query:(sql:string,params:unknown[])=>Promise<unknown>,hash:string,event:string,dimension:string){
+ // Store click counts in the existing daily table under a separate dimension namespace.
+ if(event==='site-click'){
+  await query("INSERT INTO analytics_daily(day,event,dimension,count) VALUES($1,'visit',$2,1) ON CONFLICT(day,event,dimension) DO UPDATE SET count=analytics_daily.count+1",[new Date().toISOString().slice(0,10),'click-'+dimension]);return;
+ }
  const col=columnFor[event];if(!col)throw Error('Unknown event');
  const save=event==='favorite'||event==='wishlist-add';
  await query(`INSERT INTO analytics_sessions(session_hash,${col},first_saved_at) VALUES($1,1,CASE WHEN $2 THEN now() ELSE NULL END)
