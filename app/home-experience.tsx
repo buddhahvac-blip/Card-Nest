@@ -34,12 +34,12 @@ export default function HomeExperience({go}:Props){
       <div className="cn-world-hero-shade" aria-hidden="true"/>
       <div className="cn-world-hero-glow" aria-hidden="true"/>
       <div className="cn-world-copy">
-        <span className="cn-season-pill"><Sparkles size={14}/> SEASON ONE · THE FIRST FLIGHT · V3 VISION</span>
+        <span className="cn-season-pill"><Sparkles size={14}/> SEASON ONE · THE FIRST FLIGHT · FREE BETA</span>
         <h1 id="nestrune-home-title">Collect the Guardians.<br/><span>Build your Nest.</span><br/>Enter the Battle.</h1>
-        <p>Step into the Garden of Lands, discover original Guardians, grow a collection that feels personal, and bring your favorites into fast strategic Nest Battles.</p>
+        <p>Discover original digital Guardians, build your personal collection in My Nest, and explore the Garden of Lands. Start with a free beta pack when available.</p>
         <div className="cn-hero-actions">
-          <button className="cn-primary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD <ArrowRight size={17}/></button>
-          <button className="cn-secondary-cta" onClick={()=>scrollTo('packs')}>OPEN A FREE PACK</button>
+          <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>EXPLORE FREE BETA PACKS <ArrowRight size={17}/></button>
+          <button className="cn-secondary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD</button>
           <Link className="cn-text-cta" href="/play">TRY NEST BATTLES ↗</Link>
         </div>
         <div className="cn-hero-proof" aria-label="NestRune Season One overview">
@@ -63,15 +63,15 @@ export default function HomeExperience({go}:Props){
       </div>
     </section>
 
-    <section className="cn-founder-strip" aria-label="Founding Flight crowdfunding">
+    <section className="cn-founder-strip" aria-label="Season One pack collection">
       <div>
         <span className="eyebrow">FOUNDING FLIGHT · SEASON ONE LIVE</span>
-        <h2>Help NestRune grow from its first collection into a living world.</h2>
-        <p>Season One is growing with new illustrated Guardians, free beta pulls, Nest Battles, and expanding Rune Dungeon worlds. Explore the roster, find a Theme you love, then join the Founding Flight beta.</p>
+        <h2>Four packs. One world to discover.</h2>
+        <p>Explore Hatchling (1 card), Nest (3 cards), Guardian (5 cards), and Royal Nest (7 cards). Preview the openings or sign in to claim available free beta packs and save eligible cards to My Nest. Paid purchases are not open yet.</p>
       </div>
       <div className="cn-founder-actions">
-        <Link className="cn-primary-cta" href="/join">JOIN THE FREE BETA <ArrowRight size={17}/></Link>
-        <Link className="cn-secondary-cta" href="/season-one">EXPLORE SEASON ONE</Link>
+        <button className="cn-primary-cta" onClick={()=>scrollTo('packs')}>COMPARE THE FOUR PACKS <ArrowRight size={17}/></button>
+        <Link className="cn-secondary-cta" href="/join">JOIN THE FREE BETA</Link>
       </div>
     </section>
 
