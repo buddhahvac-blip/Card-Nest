@@ -43,3 +43,38 @@
 @keyframes element{0%{opacity:1;box-shadow:0 0 15px var(--element),inset 0 0 25px var(--element)}100%{opacity:0;box-shadow:0 0 28px var(--element),inset 0 0 0 transparent}}
 @media(max-width:580px){.theater{padding:16px 7px 10px}.stage{min-height:275px}.packButton{min-height:260px}.card{width:calc(50% - 8px);min-width:0;max-width:175px}.grid{gap:10px}.actions button{font-size:12px;padding:10px 12px}.circle{width:min(90%,270px)}}
 @media(prefers-reduced-motion:reduce){.theater *,.theater *:before,.theater *:after{animation:none!important;transition:none!important}.opening .wrapper{opacity:1}}
+
+/* Foil Awakening: the wrapper remains a physical object throughout the tear. */
+.stage{--tier-light:#76dba4;--tear-progress:0;min-height:390px;perspective:900px;background:radial-gradient(ellipse at 50% 64%,color-mix(in srgb,var(--tier-light) 13%,transparent),transparent 64%)}
+.stage[data-tier=nest]{--tier-light:#c68bff}
+.stage[data-tier=guardian]{--tier-light:#80cfff}
+.stage[data-tier=royal]{--tier-light:#f4d078}
+.stage .circle{border-color:color-mix(in srgb,var(--tier-light) 35%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--tier-light) 14%,transparent);animation:none}
+.stage .circle:before,.stage .circle:after{animation:none}
+.physicalPack{--tilt-x:0deg;--tilt-y:0deg;position:relative;z-index:2;width:clamp(148px,46vw,218px);max-width:65%;transform:rotateX(var(--tilt-x)) rotateY(var(--tilt-y));transition:transform 100ms ease-out;user-select:none;-webkit-user-select:none}
+.physicalPack :global(.pack-product-art){width:100%!important;max-width:none!important;margin:0!important}
+.physicalPack :global(.pack-product-art img){display:block;width:100%!important;height:auto!important;pointer-events:none}
+.foilBody{position:relative;z-index:3;clip-path:polygon(0 12%,8% 11%,17% 12%,27% 11%,39% 12%,51% 11%,62% 12%,74% 11%,87% 12%,100% 11%,100% 100%,0 100%)}
+.foilTop{position:absolute;inset:0;z-index:4;clip-path:polygon(0 0,100% 0,100% 11%,87% 12%,74% 11%,62% 12%,51% 11%,39% 12%,27% 11%,17% 12%,8% 11%,0 12%);pointer-events:none}
+.tearHandle{position:absolute;top:0;left:-6%;width:112%;height:max(44px,24%);z-index:6;background:transparent;border:0;padding:0;touch-action:none;cursor:ew-resize;-webkit-tap-highlight-color:transparent}
+.tearHandle:focus-visible{outline:2px solid var(--tier-light);outline-offset:4px}
+.tearGuide{position:absolute;left:6%;right:6%;top:50%;height:2px;background:repeating-linear-gradient(90deg,#fff9 0 5px,transparent 5px 9px);box-shadow:0 0 8px var(--tier-light);pointer-events:none}
+.tearGuide:after{content:"";position:absolute;inset:0;background:var(--tier-light);transform:scaleX(var(--tear-progress));transform-origin:left;box-shadow:0 0 10px var(--tier-light)}
+.tearLabel{position:absolute;top:-24px;left:0;right:0;color:#f5e7bd;font-size:10px;letter-spacing:.16em;white-space:nowrap;pointer-events:none;text-shadow:0 2px 4px #000}
+.extractedStack{position:absolute;z-index:2;left:11%;right:11%;top:12%;aspect-ratio:2/3;opacity:0;pointer-events:none}
+.extractedStack>div{position:absolute;inset:0;border:1px solid #b8a679;border-radius:8px;background:#142a38;box-shadow:0 4px 10px #0006;overflow:hidden}
+.extractedStack>div:first-child{transform:translate(5px,4px) rotate(5deg)}
+.extractedStack>div:nth-child(2){transform:translate(-3px,2px) rotate(-4deg)}
+.extractedStack img{display:block;width:100%;height:100%;object-fit:cover}
+.opening .physicalPack{transform:none;transition:none}
+.opening .foilTop{animation:foil-peel 1.5s cubic-bezier(.22,.7,.2,1) both}
+.opening .foilBody{animation:foil-drop 1.5s ease-in-out both}
+.opening .extractedStack{animation:stack-slide 1.5s ease-out both}
+.energy span{background:var(--tier-light,#e6c879);box-shadow:none}
+.cardFace[data-rarity=common]:after,.cardFace[data-rarity=uncommon]:after{animation:none;opacity:0}
+.cardFace[data-rarity=legendary]{outline:1px solid #f4d078;box-shadow:0 0 22px #f4d07855}
+@keyframes foil-peel{0%{transform:none;opacity:1}25%{transform:translate(12px,-12px) rotate(8deg);opacity:1}70%{transform:translate(100px,-74px) rotate(35deg);opacity:1}100%{transform:translate(155px,-110px) rotate(55deg);opacity:0}}
+@keyframes foil-drop{0%,30%{transform:none;opacity:1}76%{transform:translateY(76px) rotate(-5deg);opacity:1}100%{transform:translateY(124px) rotate(-9deg);opacity:0}}
+@keyframes stack-slide{0%,18%{transform:translateY(18px);opacity:0}30%{opacity:1}73%{transform:translateY(-54px);opacity:1}100%{transform:translateY(-64px) scale(1.04);opacity:1}}
+@media(max-width:580px){.stage{min-height:330px}.physicalPack{max-width:64%}}
+@media(prefers-reduced-motion:reduce){.physicalPack{transform:none!important}.opening .extractedStack{opacity:1}}
