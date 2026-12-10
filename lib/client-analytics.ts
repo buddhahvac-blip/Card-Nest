@@ -28,14 +28,21 @@ export function trackBeta(event:BetaEvent,dimension?:string){
 
  
 // Only count public routes on the real storefront; never send raw URLs or query strings.
-const publicPages:Record<string,string>={'/':'home','/pokemon-collectibles':'pokemon','/one-piece-collectibles':'one-piece','/shop':'shop','/live':'hatch-foil-live','/live/discover':'live-discover','/retail-partners':'retail-partners','/join':'join-beta','/season-one':'season-one','/play':'practice-battle'};
+const publicPages:Record<string,string>={'/':'home','/pokemon-collectibles':'pokemon','/one-piece-collectibles':'one-piece','/shop':'shop','/live':'hatch-foil-live','/live/discover':'live-discover','/retail-partners':'retail-partners','/join':'join-beta','/season-one':'season-one','/play':'practice-battle','/guides':'guides','/digital-card-game':'digital-card-game','/rune-dungeon':'rune-dungeon','/about':'about','/showcase':'showcase','/founders':'founders','/albums':'albums','/beta':'beta'};
 export function SiteTrafficTracker(){
  const pathname=usePathname();
  const last=useRef<string|null>(null);
  useEffect(()=>{
   if(!['nestrune.app','www.nestrune.app'].includes(location.hostname))return;
-  const page=publicPages[pathname];
-  if(page&&last.current!==pathname)trackBeta('visit','page-'+page);
+  const page=publicPages[pathname]||(pathname.startsWith('/guides/')?'guide-article':undefined);
+  if(page&&last.current!==pathname){
+   trackBeta('visit','page-'+page);
+   if(last.current===null){
+    let source='direct-or-unknown';
+    try{if(document.referrer){const host=new URL(document.referrer).hostname.toLowerCase();const is=(domain:string)=>host===domain||host.endsWith('.'+domain);if(is('nestrune.app'))source='internal';else if(/(^|\\.)google\\.[a-z.]+$/.test(host))source='google';else if(is('bing.com'))source='bing';else if(is('yahoo.com'))source='yahoo';else if(is('duckduckgo.com'))source='duckduckgo';else if(is('instagram.com'))source='instagram';else if(is('facebook.com')||is('fb.com'))source='facebook';else if(is('tiktok.com'))source='tiktok';else if(is('youtube.com')||is('youtu.be'))source='youtube';else if(is('reddit.com'))source='reddit';else if(is('chatgpt.com')||is('perplexity.ai'))source='ai-search';else source='other-referral';}}catch{}
+    trackBeta('visit','source-'+source);
+   }
+  }
   last.current=pathname;
  },[pathname]);
  useEffect(()=>{
