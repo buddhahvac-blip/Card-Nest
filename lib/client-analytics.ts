@@ -1,4 +1,6 @@
 'use client';
+import {useEffect} from 'react';
+import {usePathname} from 'next/navigation';
 
 export type BetaEvent='visit'|'season-view'|'card-view'|'pack-preview'|'theme-select'|'discover-view'|'battle-view'|'my-nest-view'|'support-view'|'favorite'|'wishlist-add'|'share-card'|'feedback-submit'|'showcase-view'|'living-view'|'album-view';
 
@@ -22,4 +24,17 @@ export function trackBeta(event:BetaEvent,dimension?:string){
  const body:Record<string,string>={event,session:id};
  if(dimension)body.dimension=dimension;
  fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{});
+}
+
+ 
+// Only count public routes on the real storefront; never send raw URLs or query strings.
+const publicPages:Record<string,string>={'/':'home','/pokemon-collectibles':'pokemon','/one-piece-collectibles':'one-piece','/shop':'shop','/live':'hatch-foil-live','/live/discover':'live-discover','/retail-partners':'retail-partners','/join':'join-beta','/season-one':'season-one','/play':'practice-battle'};
+export function SiteTrafficTracker(){
+ const pathname=usePathname();
+ useEffect(()=>{
+  if(!['nestrune.app','www.nestrune.app'].includes(location.hostname))return;
+  const page=publicPages[pathname];
+  if(page)trackBeta('visit','page-'+page);
+ },[pathname]);
+ return null;
 }
