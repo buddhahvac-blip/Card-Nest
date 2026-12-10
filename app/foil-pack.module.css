@@ -1,0 +1,14 @@
+.foilPack{--metal:#72e8a4;--dark:#063c29;--shine:#bafed6;--finish:.20;position:relative;isolation:isolate;display:block;width:100%;overflow:hidden;border-radius:3px 3px 5px 5px;background:var(--dark);box-shadow:0 3px 7px #0009,0 14px 28px #0005;line-height:0}
+.foilPack[data-tier=nest]{--metal:#cc8bf4;--dark:#30104c;--shine:#f4c9ff;--finish:.28}
+.foilPack[data-tier=guardian]{--metal:#83d7ff;--dark:#092a53;--shine:#e4f8ff;--finish:.39}
+.foilPack[data-tier=royal]{--metal:#ebc464;--dark:#2b1a08;--shine:#fff2ae;--finish:.48}
+.foilPack img{display:block!important;width:100%!important;height:auto!important;position:relative;z-index:0}
+.foilPack:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#0008 0%,#ffffff36 2%,transparent 8%,#fff0 91%,#0007 98%,#fff4),linear-gradient(160deg,#fff2,transparent 14%,#0002 36%,transparent 65%,#fff2 88%,#0007);mix-blend-mode:soft-light}
+.foilPack:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(118deg,transparent 20%,#ffffff05 34%,var(--shine) 46%,#fff4 50%,transparent 62%);opacity:var(--finish);mix-blend-mode:screen;transform:translateX(-18%);transition:transform .65s ease}
+.foilPack:hover:after{transform:translateX(24%)}
+.crimp{position:absolute;left:0;right:0;height:5.5%;z-index:3;pointer-events:none;background:repeating-linear-gradient(90deg,#0005 0 1px,#fff3 1px 2px,transparent 2px 4px),linear-gradient(180deg,var(--dark),var(--metal) 25%,var(--dark) 53%,var(--metal) 85%,var(--dark));border-block:1px solid #fff4;box-shadow:0 1px 2px #0006}
+.top{top:0}.bottom{bottom:0;transform:rotate(180deg)}
+.rim{position:absolute;inset:7% 3%;border:1px solid color-mix(in srgb,var(--metal) 55%,transparent);pointer-events:none;z-index:2;border-radius:3px}
+.foilPack[data-tier=guardian] .rim{border:2px double var(--metal)}
+.foilPack[data-tier=royal] .rim{border:3px double var(--metal);box-shadow:inset 0 0 8px #f5c55a30}
+@media(prefers-reduced-motion:reduce){.foilPack:after{transition:none;transform:none!important}}
