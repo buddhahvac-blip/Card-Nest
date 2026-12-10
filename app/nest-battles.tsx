@@ -50,6 +50,7 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
  const [swapEntering,setSwapEntering]=useState(false);
  const [inspectCard,setInspectCard]=useState<string|null>(null);
  const [soundOn,setSoundOn]=useState(true);
+ const [quickEffects,setQuickEffects]=useState(!dungeon);
  const victoryReported=useRef(false);
  const defeatReported=useRef(false);
  useEffect(()=>{
@@ -73,11 +74,13 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
   let cursor=0;
   for(const frame of frames){
    frameStarts.push(cursor);
-   cursor+=frame.effect.variant==='special'?820:frame.effect.kind==='swap'?520:680;
+   const duration=frame.effect.variant==='special'?820:frame.effect.kind==='swap'?520:680;
+   cursor+=quickEffects?Math.round(duration*.55):duration;
   }
   frames.forEach((frame,index)=>{
    const start=frameStarts[index];
-   const settle=frame.effect.variant==='special'?390:frame.effect.kind==='swap'?210:300;
+   const baseSettle=frame.effect.variant==='special'?390:frame.effect.kind==='swap'?210:300;
+   const settle=quickEffects?Math.round(baseSettle*.55):baseSettle;
    schedule(()=>{setSwapEntering(false);setFx({...frame.effect,id:++sequence.current});playBattleSound(frame.effect,soundOn)},start);
    schedule(()=>{setPlayer(frame.player);setRival(frame.rival);setPlayerActive(frame.playerActive);setRivalActive(frame.rivalActive);setSwapEntering(frame.effect.kind==='swap')},start+settle);
   });
@@ -289,13 +292,16 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
    <div><span className="eyebrow">{dungeon?`RUNE DUNGEON · FLOOR ${dungeon.floor}${(dungeon.boss||dungeon.worldBoss)?' · BOSS':''}`:'NEST BATTLES · PLAYABLE ALPHA'}</span><h1>{dungeon?dungeon.name:'Pick your flock. Protect the Great Nest.'}</h1><p>{dungeon?dungeon.mission:'Choose any three battle-ready Guardians. Every illustrated card and every successful Card Studio upload can join your team.'}</p><div className="battle-pill-row"><span>{battlePoolIds.length} battle-ready Guardians</span><span>{dungeon?`+${dungeon.energy} Rune Energy`:'No paid advantage'}</span><span>{dungeon?`Rival HP ×${dungeon.hpMultiplier.toFixed(2)}`:'Uploaded cards can battle'}</span><span>{(dungeon?.boss||dungeon?.worldBoss)?'Boss encounter':'2–5 minute battle'}</span></div></div>
    <NestHeroEmblem value={dungeon?dungeon.floor:3} label={(dungeon?.boss||dungeon?.worldBoss)?'Boss Nest':dungeon?'Dungeon Nest':'Choose three'}/>
   </div>
+  {!dungeon&&<div className="battle-launch"><div><strong>Ready to play?</strong><p>{selected.length===3?selected.map(id=>cardById(id).name).join(' · '):'Choose three Guardians below.'}</p></div><button className="gold" disabled={selected.length!==3} onClick={start}>Quick Play <ArrowRight size={17}/></button></div>}
+  <details open={dungeon?true:undefined} className="battle-roster-details"><summary style={{cursor:'pointer',padding:'12px 4px',fontWeight:600}}>{dungeon?'Choose your dungeon team':'Customize your team'} · {selected.length}/3</summary>
   <div className="battle-picker-head"><div><span className="eyebrow">{dungeon?'DUNGEON LOADOUT':'BATTLE ROSTER'}</span><h2>{dungeon?'Choose any three battle-ready Guardians for this floor.':'Your uploaded roster. Three slots. Your strategy.'}</h2></div><strong>{selected.length} / 3 selected · {battlePoolIds.length} available</strong></div>
   <div className="battle-picker-grid">{pool.map(card=>{const picked=selected.includes(card.id);const guide=CLASS_GUIDE[card.battleClass];const profile=battleAbilityProfile(card.rarity);const abilityCount=profile==='uncommon'?2:profile==='high'?4:3;return <button key={card.id} className={'battle-picker '+(picked?'selected':'')} onClick={()=>toggle(card.id)} aria-pressed={picked}>
    <div className="battle-picker-art"><GuardianCard id={card.id}/><span className="battle-check">{picked?'✓':'+'}</span></div>
    <div className="battle-picker-copy"><span style={{color:themeColors[card.theme]}}>{card.theme} · {card.battleClass} · {String(card.rarity).toUpperCase()}</span><h3>{card.name}</h3><p>{guide?.purpose}</p><small>HP {card.health} · ATK {card.attack} · DEF {card.defense} · SPD {card.speed} · {abilityCount} abilities</small></div>
   </button>})}</div>
   <div className="battle-launch"><div><Shield/><strong>{dungeon?`${(dungeon.boss||dungeon.worldBoss)?'Boss':'Floor'} ${dungeon.floor} mission`:'Kid-friendly surface, grown-up decisions.'}</strong><p>{dungeon?`${dungeon.rewardsEnabled?'First clear awards':'Sign in to bank'} ${dungeon.energy} Rune Energy. Replays do not award additional Energy.`:'Big readable moves and bright feedback on top; affinity, timing, class roles, Guard, Energy and cooldowns underneath.'}</p></div><button className="gold" disabled={selected.length!==3} onClick={start}>{dungeon?`Enter Floor ${dungeon.floor}`:'Start practice match'} <ArrowRight size={17}/></button>{dungeon&&<button className="outline" onClick={dungeon.onExit}>Back to dungeon map</button>}</div>
-  {!dungeon&&<div className="battle-roadmap"><article><span>01</span><h3>Practice Arena</h3><p>Local battles and rule testing with no rewards or spending.</p></article><article><span>02</span><h3>Rune Dungeon</h3><p>Ten PvE floors, missions, Rune Energy and a boss at the Runeheart.</p></article><article><span>03</span><h3>Nest League</h3><p>Ranked play after balance, account safety and anti-cheat validation.</p></article><article><span>04</span><h3>Flocks</h3><p>Cooperative groups and shared bosses without open child chat at launch.</p></article></div>}
+  </details>
+  {!dungeon&&<div className="battle-roadmap"><article><span>01</span><h3>Practice Arena</h3><p>Local battles and rule testing with no rewards or spending.</p></article><article><span>02</span><h3>Rune Dungeon</h3><p>Three worlds, 30 PvE floors, Rune Energy and boss encounters.</p></article><article><span>03</span><h3>Nest League</h3><p>Ranked play after balance, account safety and anti-cheat validation.</p></article><article><span>04</span><h3>Flocks</h3><p>Cooperative groups and shared bosses without open child chat at launch.</p></article></div>}
   <p className="disclaimer">Alpha rules: {NEST_BATTLE_RULES_VERSION}. {dungeon?'Rune Energy is a free beta gameplay reward with no cash value. First-clear rewards only.':'Battle results do not change ownership, rarity, collection value, pack odds or commercial eligibility.'}</p>
  </section>;
 
@@ -304,7 +310,9 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
  const activeProfile=battleAbilityProfile(activeCard.rarity);
  const abilityReady=!!active&&active.cooldown===0&&active.energy>=Math.max(1,activeCard.abilityPrimary.energyCost||1);
  const powerReady=!!active&&active.cooldown===0&&active.energy>=1;
- const specialReady=!!active&&active.specialCooldown===0&&active.energy>=3;
+ const specialCost=activeProfile==='standard'?Math.max(1,activeCard.abilitySecondary.energyCost||1):3;
+ const specialReady=!!active&&active.specialCooldown===0&&active.energy>=specialCost;
+ const strikeEstimate=Math.max(0,strikeDamage(activeCard,enemyCard)-(enemy?.guard||0));
  const guardReady=!!active&&active.defenseCooldown===0&&active.energy>=1;
  const matchup=affinityMultiplier(activeCard.theme,enemyCard)>1?'Advantage':affinityMultiplier(activeCard.theme,enemyCard)<1?'Resisted':'Neutral';
  const currentMasterFor=(id:string)=>uploadedArt[id]||(commonMasterArt as Record<string,string>)[id]||'';
@@ -312,7 +320,7 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
  const cardArtFor=(id:string)=>{const card=cardById(id);const showcase=showcaseFor(id);return currentMasterFor(id)||showcase?.artworkUrl||showcase?.avatarUrl||card.fullCardUrl||card.artworkUrl||card.avatarUrl||card.thumbnailUrl||'/art/nestrune-card-back.svg'};
  return <section className="nest-battles battle-live">
   <div className="battle-compact-hud">
-   <div><span className="eyebrow">{dungeon?`RUNE DUNGEON · FLOOR ${dungeon.floor}${(dungeon.boss||dungeon.worldBoss)?' · BOSS':''}`:'GARDEN ARENA'} · ROUND {round}</span><strong>{phase==='finished'?(dungeon?'Floor complete':'Practice complete'):'Your turn'}</strong></div>
+   <div><span className="eyebrow">{dungeon?`RUNE DUNGEON · FLOOR ${dungeon.floor}${(dungeon.boss||dungeon.worldBoss)?' · BOSS':''}`:'GARDEN ARENA'} · ROUND {round}</span><strong>{phase==='finished'?(dungeon?'Floor complete':'Practice complete'):busy?'Resolving moves…':'Your turn'}</strong></div>
    <div className="battle-hud-matchup"><span>{activeCard.theme}</span><b>VS</b><span>{enemyCard.theme}</span><small>{matchup}</small></div>
    <div className="battle-hud-actions"><button className="outline battle-sound-toggle" onClick={()=>{const next=!soundOn;setSoundOn(next);if(next){unlockBattleAudio();if(phase==='battle')startBattleMusic(true,dungeon?.musicKey||'emberstorm')}else stopBattleMusic(.18)}} aria-label={soundOn?'Mute battle music and sounds':'Enable battle music and sounds'}>{soundOn?<Volume2 size={15}/>:<VolumeX size={15}/>}<span>{soundOn?'Music + SFX':'Muted'}</span></button><button className="outline" onClick={dungeon?dungeon.onExit:reset}><RotateCcw size={15}/>{dungeon?'Dungeon map':'New team'}</button></div>
   </div>
@@ -365,9 +373,9 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
     <div className="battle-reserves battle-reserves-rival" aria-label="Rival Guardian team">{rival.map((fighter,index)=>{const card=cardById(fighter.id);return <div key={fighter.id} className={'battle-reserve '+(index===rivalActive?'active':'')+(fighter.hp<=0?' down':'')} title={card.name}><Image unoptimized src={avatarFor(fighter.id)} alt="" width={38} height={38} quality={75} onError={event=>{const image=event.currentTarget;if(!image.dataset.battleFallback){image.dataset.battleFallback='1';image.src='/art/nestrune-card-back.svg';image.srcset='';}}}/><span>{index===rivalActive?'Active':fighter.hp>0?fighter.hp+' HP':'Resting'}</span></div>})}</div>
    </div>
    <div className="battle-action-dock battle-action-dock-overlay">
-    <div className={`${battleStyles.controls} battle-controls-v4`}><p role="status">{busy?'Guardians in motion…':'Attack now · no scrolling needed.'}</p>{busy&&<button className="outline" onClick={()=>finishPlayback.current?.()}>Skip effects</button>}</div>
+    <div className={`${battleStyles.controls} battle-controls-v4`}><p role="status">{busy?'Guardians in motion…':phase==='finished'?'Battle complete':`Your move · ${active?.energy||0}/3 Energy`}</p>{busy?<button className="outline" onClick={()=>finishPlayback.current?.()}>Skip effects</button>:!dungeon&&phase==='battle'&&<button className="outline" aria-pressed={quickEffects} onClick={()=>setQuickEffects(v=>!v)}>{quickEffects?'Speed: Fast':'Speed: Cinematic'}</button>}</div>
     <div className={'battle-command-deck battle-command-deck-v4 profile-'+activeProfile}>
-     <button className="battle-command strike" disabled={busy||phase!=='battle'} onClick={()=>act('strike')}><Swords/><span><strong>Quick Strike</strong><small>Attack 1 · restores 1 Energy</small></span></button>
+     <button className="battle-command strike" disabled={busy||phase!=='battle'} onClick={()=>act('strike')}><Swords/><span><strong>Quick Strike</strong><small>Est. {strikeEstimate} HP · +1 Energy</small></span></button>
      {activeProfile==='uncommon'&&<button className="battle-command guard" disabled={busy||phase!=='battle'||!guardReady} onClick={()=>act('guard')}><Shield/><span><strong>Rune Guard</strong><small>{guardReady?'Defense · 1 Energy':active?.defenseCooldown?'Guard cooldown '+active.defenseCooldown+' round'+(active.defenseCooldown===1?'':'s'):'Needs 1 Energy'}</small></span></button>}
      {activeProfile==='high'&&<>
       <button className="battle-command ability" disabled={busy||phase!=='battle'||!powerReady} onClick={()=>act('power')}><Zap/><span><strong>Rune Assault</strong><small>{powerReady?'Attack 2 · 1 Energy':active?.cooldown?'Cooldown '+active.cooldown+' round'+(active.cooldown===1?'':'s'):'Needs 1 Energy'}</small></span></button>
@@ -376,7 +384,7 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
      </>}
      {activeProfile==='standard'&&<>
       <button className="battle-command ability" disabled={busy||phase!=='battle'||!abilityReady} onClick={()=>act('ability')}><Zap/><span><strong>{activeCard.abilityPrimary.name}</strong><small>{abilityReady?(activeCard.abilityPrimary.energyCost||1)+' Energy · '+activeCard.abilityPrimary.effect.replaceAll('_',' '):active?.cooldown?'Cooldown '+active.cooldown+' round'+(active.cooldown===1?'':'s'):'Needs '+(activeCard.abilityPrimary.energyCost||1)+' Energy'}</small></span></button>
-      <button className="battle-command special" disabled={busy||phase!=='battle'||!specialReady} onClick={()=>act('special')}><Sparkles/><span><strong>{activeCard.abilitySecondary.name}</strong><small>{specialReady?'SPECIAL · 3 Energy · 4-turn cooldown':active?.specialCooldown?'Special cooldown '+active.specialCooldown+' round'+(active.specialCooldown===1?'':'s'):'Needs 3 Energy'}</small></span></button>
+      <button className="battle-command special" disabled={busy||phase!=='battle'||!specialReady} onClick={()=>act('special')}><Sparkles/><span><strong>{activeCard.abilitySecondary.name}</strong><small>{specialReady?'Special · '+specialCost+' Energy':active?.specialCooldown?'Special cooldown '+active.specialCooldown+' round'+(active.specialCooldown===1?'':'s'):'Needs '+specialCost+' Energy'}</small></span></button>
      </>}
     </div>
    </div>
@@ -384,7 +392,7 @@ export default function NestBattles({dungeon}:{dungeon?:DungeonBattleConfig}={})
 
   <details className="battle-log battle-log-compact"><summary><span>Battle Story</span><strong>{log[0]}</strong></summary><div>{log.map((entry,index)=><p key={index} className={index===0?'latest':''}>{entry}</p>)}</div></details>
 
-  {phase==='finished'&&<div className={`battle-finish ${(dungeon?.boss||dungeon?.worldBoss)&&isTeamDown(rival)?'dungeon-boss-clear':''}`}><Sparkles/><div><h2>{isTeamDown(rival)?(dungeon?((dungeon.boss||dungeon.worldBoss)?(dungeon.boss?'Runeheart Epic Bosses defeated!':'World Boss defeated!'):`Floor ${dungeon.floor} cleared!`):'Your Nest held strong!'):'A new strategy is waiting.'}</h2><p>{isTeamDown(rival)&&dungeon?(dungeon.rewardsEnabled?`First-clear reward: +${dungeon.energy} Rune Energy.`:`Sign in to save this clear and bank ${dungeon.energy} Rune Energy.`):'Try another combination. Your battle-ready Guardians can play very differently depending on class and matchup.'}</p></div><button className="gold" onClick={dungeon?dungeon.onExit:reset}>{dungeon?(isTeamDown(rival)?'Return to Rune Dungeon':'Return to dungeon map'):'Build another team'}</button>{dungeon&&!isTeamDown(rival)&&<button className="outline" onClick={reset}>Retry floor</button>}</div>}
+  {phase==='finished'&&<div className={`battle-finish ${(dungeon?.boss||dungeon?.worldBoss)&&isTeamDown(rival)?'dungeon-boss-clear':''}`}><Sparkles/><div><h2>{isTeamDown(rival)?(dungeon?((dungeon.boss||dungeon.worldBoss)?(dungeon.boss?'Runeheart Epic Bosses defeated!':'World Boss defeated!'):`Floor ${dungeon.floor} cleared!`):'Your Nest held strong!'):'A new strategy is waiting.'}</h2><p>{isTeamDown(rival)&&dungeon?(dungeon.rewardsEnabled?`First-clear reward: +${dungeon.energy} Rune Energy.`:`Sign in to save this clear and bank ${dungeon.energy} Rune Energy.`):'Try another combination. Your battle-ready Guardians can play very differently depending on class and matchup.'}</p></div><button className="gold" onClick={dungeon?dungeon.onExit:reset}>{dungeon?(isTeamDown(rival)?'Return to Rune Dungeon':'Return to dungeon map'):'Build another team'}</button>{dungeon&&!isTeamDown(rival)&&<button className="outline" onClick={reset}>Retry floor</button>}{!dungeon&&<button className="outline" onClick={start}>Play again · same team</button>}</div>}
 
   {inspectCard&&<div className="battle-card-modal" role="dialog" aria-modal="true" aria-label="Guardian card inspection" onClick={()=>setInspectCard(null)}><div className="battle-card-modal-panel" onClick={event=>event.stopPropagation()}><button className="battle-modal-close" onClick={()=>setInspectCard(null)} aria-label="Close card inspection">×</button><GuardianCard id={inspectCard} eager/><p>{battleAbilityProfile(cardById(inspectCard).rarity)==='uncommon'?'Uncommon battle kit · 1 attack + 1 defense ability.':battleAbilityProfile(cardById(inspectCard).rarity)==='high'?'Rare/Epic/Legendary battle kit · 3 attack + 1 defense abilities.':<>Collectible card view · Special: <strong>{cardById(inspectCard).abilitySecondary.name}</strong> · 3 Energy · 4-turn cooldown.</>}</p></div></div>}
 
