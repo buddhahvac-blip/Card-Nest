@@ -6,7 +6,7 @@ export const siteUrl=(()=>{
 })();
 
 export const siteName='NestRune';
-export const siteDescription='NestRune is an original fantasy digital card game beta you can play in your browser. Collect Guardians, open free beta packs, build your Nest, battle, and explore the Rune Dungeon.';
+export const siteDescription='Play NestRune, an original browser-based fantasy trading card game in free beta. Discover Guardians, preview digital packs, build your collection and practice battles.';
 
 const nameClearanceApproved=(process.env.NESTRUNE_NAME_CLEARANCE_APPROVED||process.env.CARDNEST_NAME_CLEARANCE_APPROVED)==='true';
 const searchApproval=(process.env.NESTRUNE_SEARCH_INDEXING_APPROVED||process.env.CARDNEST_SEARCH_INDEXING_APPROVED)==='true';
