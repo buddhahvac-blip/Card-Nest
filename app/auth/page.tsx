@@ -3,7 +3,11 @@ import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {createAuthClient} from '@neondatabase/auth/next';
 import {authDestination,authReturnQuery} from '@/lib/free-pack';
+import {trackBeta} from '@/lib/client-analytics';
 const client=createAuthClient();
+function trackAuth(stage:'signup-submitted'|'signup-accepted'|'signin-submitted'|'signin-accepted'){
+ if(['nestrune.app','www.nestrune.app'].includes(window.location.hostname))trackBeta('visit','conversion-'+stage);
+}
 
 export default function Auth(){
  const [mode,setMode]=useState<'signin'|'signup'>('signin');
@@ -40,16 +44,19 @@ export default function Auth(){
   e.preventDefault();setBusy(true);setError('');setMessage('');
   try{
    if(mode==='signup'){
+    trackAuth('signup-submitted');
     const r=await client.signUp.email({name:name.trim()||'Collector',email,password});
     if(r.error){setError(r.error.message||'Could not create your beta account.');return}
+    trackAuth('signup-accepted');
     const session=await client.getSession();
     if(session.data?.user)window.location.assign(destination);
     else{setMode('signin');setPassword('');setMessage('Account created. Check your email if verification is required, then sign in to continue.')}
     return
    }
+   trackAuth('signin-submitted');
    const r=await client.signIn.email({email,password});
    if(r.error)setError(r.error.message||'Could not sign in');
-   else window.location.assign(destination)
+   else{trackAuth('signin-accepted');window.location.assign(destination)}
   }catch{
    setError(mode==='signup'?'Could not create your beta account. Please retry.':'Could not sign in. Please retry.')
   }finally{setBusy(false)}
