@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: siteUrl,
   applicationName: siteName,
   title: {
-    default: "NestRune — A World Worth Collecting.",
+    default: "NestRune | Fantasy Digital Trading Card Game & Free Beta",
     template: "%s · NestRune",
   },
   description: siteDescription,
