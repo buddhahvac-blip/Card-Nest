@@ -6,6 +6,8 @@ import {seasonManifest} from '@/lib/season-manifest';
 type CountRow={dimension:string;count:number};
 type Data={
  enabled:boolean;
+ daily?:{day:string;event:string;count:number}[];
+ trafficPages?:CountRow[];trafficClicks?:CountRow[];
  setup?:string;
  funnel?:{
   sessions:number;seasonSessions:number;cardSessions:number;packSessions:number;discoverSessions:number;battleSessions:number;nestSessions:number;supportSessions:number;
@@ -22,12 +24,17 @@ function Bar({label,value,max}:{label:string;value:number;max:number}){const wid
 
 export default function NestMindInsights(){
  const [data,setData]=useState<Data|null>(null);
- useEffect(()=>{fetch('/api/analytics').then(r=>r.json()).then(setData).catch(()=>setData({enabled:false,insights:['Nest Mind analytics is temporarily unavailable.']}))},[]);
+ const [lastUpdated,setLastUpdated]=useState<string|null>(null);
+ useEffect(()=>{let active=true;async function refresh(){try{const r=await fetch('/api/analytics',{cache:'no-store'});if(!r.ok)throw Error('Analytics unavailable');const next=await r.json();if(active){setData(next);setLastUpdated(new Date().toISOString())}}catch{if(active)setData({enabled:false,insights:['Nest Mind analytics is temporarily unavailable.']})}}void refresh();const timer=window.setInterval(refresh,60000);return()=>{active=false;window.clearInterval(timer)}},[]);
  if(!data)return <section className="panel"><h2>Nest Mind is reading the beta signals…</h2></section>;
  if(!data.enabled)return <section className="panel"><div className="eyebrow">NEST MIND · LEARNING ENGINE</div><h2>Measurement layer is waiting for its database gate.</h2><p>{data.insights?.[0]}</p></section>;
  const f=data.funnel!;const max=Math.max(f.sessions,1);
+ const now=new Date();const days=Array.from({length:14},(_,i)=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-13+i)).toISOString().slice(0,10));
+ const counts=days.map(day=>(data.daily||[]).filter(x=>x.day===day&&x.event==='visit').reduce((n,x)=>n+Number(x.count),0));
+ const trafficMax=Math.max(1,...counts);
  return <section className="mind-board">
   <div className="section-head"><div><div className="eyebrow">NEST MIND · COLLECTOR SIGNALS</div><h2>Learn before we build more.</h2><p>Anonymous, first-party beta signals. No IP address, account ID, email address, or user-agent value is stored in this analytics layer.</p></div><span className="tag">30-DAY WINDOW</span></div>
+  <article className="panel" aria-label="Website traffic tracker"><div className="eyebrow">NEST MIND · WEBSITE TRAFFIC</div><h2>Website traffic and clicks</h2><p>Recorded visit events today: <strong>{counts[13]}</strong> · Last 7 UTC calendar days: <strong>{counts.slice(-7).reduce((a,b)=>a+b,0)}</strong> · 30-day browser sessions with activity: <strong>{f.sessions}</strong></p><p className="disclaimer">Visit events include repeat views and legacy homepage visits. Sessions are not unique people. Historical coverage is incomplete; selected public pages and buttons are tracked. Dates use UTC; refreshes every minute.{lastUpdated?' Updated '+new Date(lastUpdated).toLocaleTimeString()+'.':''}</p><h3>Daily recorded visits · 14 days</h3>{days.map((day,i)=><Bar key={day} label={day} value={counts[i]} max={trafficMax}/>)}<h3>Public page views · 30 days</h3>{data.trafficPages?.length?data.trafficPages.map(x=><Bar key={x.dimension} label={x.dimension.replace(/^page-/,'')} value={Number(x.count)} max={Math.max(1,...data.trafficPages!.map(y=>Number(y.count)))}/>):<p>No route-level data yet.</p>}<h3>Storefront clicks · 30 days</h3>{data.trafficClicks?.length?data.trafficClicks.map(x=><Bar key={x.dimension} label={x.dimension.replace(/^click-/,'').replace(/-/g,' ')} value={Number(x.count)} max={Math.max(1,...data.trafficClicks!.map(y=>Number(y.count)))}/>):<p>No tracked storefront clicks yet.</p>}</article>
   <div className="stats">
    <div className="stat"><Activity size={18}/><span className="muted">Beta sessions</span><strong>{f.sessions}</strong><span className="status">{f.sessions<25?'Early signal':'Growing sample'}</span></div>
    <div className="stat"><Eye size={18}/><span className="muted">Inspect a guardian</span><strong>{data.rates?.card||0}%</strong><span className="muted">{f.cardViews} total card views</span></div>
