@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import {searchIndexingApproved,siteDescription,siteName,siteUrl} from "@/lib/site";
 import "./globals.css";
+import {SiteTrafficTracker} from "@/lib/client-analytics";
 import "./home-experience.css";
 
 const worldSerif = Cormorant_Garamond({
@@ -70,7 +71,7 @@ export default function RootLayout({
           inLanguage:'en'
         })}} />
       </head>
-      <body className={`${worldSerif.variable} ${worldSans.variable} antialiased`}>{children}</body>
+      <body className={`${worldSerif.variable} ${worldSans.variable} antialiased`}><SiteTrafficTracker/>{children}</body>
     </html>
   );
 }
