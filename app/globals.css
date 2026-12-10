@@ -662,3 +662,6 @@ button.battle-reserve{cursor:pointer}.battle-reserve:not(:disabled):hover{border
  .dungeon-world-banner-copy{padding:0 18px 8px}
  .dungeon-world-meta{justify-items:start;text-align:left;padding:0 18px 18px}
 }
+
+/* Premium pack surfaces are visible in the desktop store as well as mobile. */
+@media(min-width:761px){.store-product-grid .store-product{display:flex;flex-direction:column}.store-product-grid .store-mobile-art{display:block;width:clamp(112px,13vw,180px);max-width:76%;margin:20px auto 0}.store-product-grid .store-product-body{height:auto;flex:1}.store-product-grid .store-pack-icon{display:none}}
