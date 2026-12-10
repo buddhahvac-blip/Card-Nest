@@ -18,13 +18,14 @@ export default function PackStore({busy,onPreview,onFree,onOpen,onReplay,signedI
  async function buy(id:string,guest=false){
   if(!paidPacks.find(p=>p.id===id)?.canCheckout||pending||(guest?(!store?.guestCheckout||id!=='paid-hatchling-v1'):(!signedIn||!accountReady)))return;
   setPending(id);setError('');
+  const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),30000);
   try{
    const storageKey=(guest?'checkout:guest:':'checkout:')+id;
    let key=sessionStorage.getItem(storageKey);if(!key){key=crypto.randomUUID();sessionStorage.setItem(storageKey,key)}
-   const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...checkoutRequest(id,key),...(guest?{guest:true}:{})})});const d=await r.json();
+   const r=await fetch('/api/checkout',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({...checkoutRequest(id,key),...(guest?{guest:true}:{})})});const d=await r.json().catch(()=>null);if(!d)throw Error('Checkout service did not respond correctly. Please retry.');
    if(!r.ok){if(r.status===409)sessionStorage.removeItem(storageKey);throw Error(d.error||'Checkout is unavailable. Please try again.')}
    const url=new URL(d.url);if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com')throw Error('Checkout destination could not be verified.');window.location.assign(url.href);
-  }catch(e){setError(e instanceof Error?e.message:'Checkout is unavailable.')}finally{setPending(null)}
+  }catch(e){setError(controller.signal.aborted?'Checkout timed out. Please retry; your existing order will be reused.':e instanceof Error?e.message:'Checkout is unavailable.')}finally{window.clearTimeout(timer);setPending(null)}
  }
  return <section id="packs" className="integrated-pack-store" aria-labelledby="pack-store-title">
   <div className="pack-store-heading"><span className="eyebrow">SEASON ONE · THE FIRST FLIGHT</span><h1 id="pack-store-title">A World Worth Collecting.</h1><p>Choose your pack. Meet a new friend. Find your place in the Garden of Lands.</p><span className="store-beta-state">{store?.paymentsEnabled?store.paymentMode==='live'?'Secure digital pack checkout':'Test checkout only — no real purchases':poolCount?`${poolCount} eligible Guardians in the free beta pool`:'Founding Flight beta · free availability shown below'}</span></div>
