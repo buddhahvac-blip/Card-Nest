@@ -1,8 +1,8 @@
 'use client';
-import {useEffect} from 'react';
+import {useEffect,useRef} from 'react';
 import {usePathname} from 'next/navigation';
 
-export type BetaEvent='visit'|'season-view'|'card-view'|'pack-preview'|'theme-select'|'discover-view'|'battle-view'|'my-nest-view'|'support-view'|'favorite'|'wishlist-add'|'share-card'|'feedback-submit'|'showcase-view'|'living-view'|'album-view';
+export type BetaEvent='site-click'|'visit'|'season-view'|'card-view'|'pack-preview'|'theme-select'|'discover-view'|'battle-view'|'my-nest-view'|'support-view'|'favorite'|'wishlist-add'|'share-card'|'feedback-submit'|'showcase-view'|'living-view'|'album-view';
 
 export function getBetaSession(){
  try{
@@ -31,10 +31,28 @@ export function trackBeta(event:BetaEvent,dimension?:string){
 const publicPages:Record<string,string>={'/':'home','/pokemon-collectibles':'pokemon','/one-piece-collectibles':'one-piece','/shop':'shop','/live':'hatch-foil-live','/live/discover':'live-discover','/retail-partners':'retail-partners','/join':'join-beta','/season-one':'season-one','/play':'practice-battle'};
 export function SiteTrafficTracker(){
  const pathname=usePathname();
+ const last=useRef<string|null>(null);
  useEffect(()=>{
   if(!['nestrune.app','www.nestrune.app'].includes(location.hostname))return;
   const page=publicPages[pathname];
-  if(page)trackBeta('visit','page-'+page);
+  if(page&&last.current!==pathname)trackBeta('visit','page-'+page);
+  last.current=pathname;
  },[pathname]);
+ useEffect(()=>{
+  if(!['nestrune.app','www.nestrune.app'].includes(location.hostname))return;
+  const allowed=new Set(["free-packs","compare-packs","explore-world","choose-pack","discover-garden","battle","my-nest","join-beta","sign-in","create-account","pokemon","one-piece","shop","hatch-foil-live","retail-partners","season-one","live-discover","preview-hatchling","preview-nest","preview-guardian","preview-royal","claim-hatchling","claim-nest","claim-guardian","claim-royal"]);
+  function click(e:MouseEvent){
+   if(!e.isTrusted||!(e.target instanceof Element))return;
+   const el=e.target.closest<HTMLElement>('button,a');if(!el||el.matches(':disabled,[aria-disabled=true]'))return;
+   let label=el.dataset.trafficClick;
+   if(!label&&el instanceof HTMLAnchorElement&&el.origin===location.origin){
+    if(el.pathname==='/'&&el.hash==='#packs')label='free-packs';
+    else if(el.pathname==='/auth')label=new URL(el.href).searchParams.get('mode')==='signup'?'create-account':'sign-in';
+    else label=publicPages[el.pathname];
+   }
+   if(label&&allowed.has(label))trackBeta('site-click',label);
+  }
+  document.addEventListener('click',click,true);return()=>document.removeEventListener('click',click,true);
+ },[]);
  return null;
 }
