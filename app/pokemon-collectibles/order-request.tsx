@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 
-const productOptions=['30th Anniversary ETB','30th Anniversary ETB bundle','Destined Rivals','Prismatic Evolutions','Surging Sparks','Graded cards and singles','Other Pokémon product'];
+const productOptions=['30th Anniversary ETB','30th Anniversary ETB bundle','Destined Rivals','Prismatic Evolutions','Surging Sparks','Graded cards and singles','Graded Pokémon slab','Individual Pokémon booster pack','30th Anniversary Ultra Premium Collection','Other Pokémon product'];
 
 export default function OrderRequest(){
   const [product,setProduct]=useState(productOptions[0]);
@@ -30,6 +30,7 @@ export default function OrderRequest(){
     event.preventDefault();
     setSending(true);setMessage('');setSuccess(false);
     try{
+      if(!Number.isInteger(quantity)||quantity<1||quantity>36)throw Error('Choose a quantity between 1 and 36.');
       if(!/^\d{5}$/.test(zip))throw Error('Enter a valid five-digit US shipping ZIP code.');
       const summary=['Pokémon collector purchase inquiry',`Product: ${product}`,`Quantity: ${quantity}`,`Shipping ZIP: ${zip}`,'Please confirm actual in-hand inventory, sealed condition, photographs, shipping/insurance, tax, expected dispatch and refund terms BEFORE requesting payment.',notes?`Customer notes: ${notes}`:''].filter(Boolean).join('\n');
       const response=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,category:'general',subject:`Pokémon purchase request: ${product}`.slice(0,120),message:summary,website})});
@@ -49,9 +50,9 @@ export default function OrderRequest(){
       <label>Choose product<select value={product} onChange={e=>setProduct(e.target.value)}>{productOptions.map(v=><option key={v}>{v}</option>)}</select></label>
       <label>Full name<input required minLength={2} maxLength={80} autoComplete='name' value={name} onChange={e=>setName(e.target.value)}/></label>
       <label>Email for your quote<input required type='email' maxLength={254} autoComplete='email' value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <div className='ns-request-row'><label>Quantity<input required type='number' min={1} max={4} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label>
+      <div className='ns-request-row'><label>Quantity<input required type='number' min={1} max={36} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label>
       <label>US shipping ZIP<input required inputMode='numeric' autoComplete='postal-code' pattern='[0-9]{5}' placeholder='96740' value={zip} onChange={e=>setZip(e.target.value)}/></label></div>
-      <label>Questions or requests (optional)<textarea maxLength={500} rows={3} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+      <label>Set, language, card name or other requests (optional)<textarea maxLength={500} rows={3} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
       <label className='ns-honeypot' aria-hidden='true'>Website<input tabIndex={-1} autoComplete='off' value={website} onChange={e=>setWebsite(e.target.value)}/></label>
       <p className='ns-request-terms'>Submitting is an inquiry, not a reservation or completed sale. No card details or full shipping address are collected here.</p>
       <button type='submit' disabled={sending}>{sending?'Sending request…':'SEND PURCHASE REQUEST →'}</button>
