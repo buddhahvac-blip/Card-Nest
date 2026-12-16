@@ -31,7 +31,7 @@ function ProductPhoto({name,src,eager=false}:{name:string;src:string;eager?:bool
  return <a className="nr-poke-photo" href={src} target="_blank" rel="noopener noreferrer" aria-label={'Enlarge packaging reference for '+name}><img src={src} alt={name+' packaging reference'} loading={eager?'eager':'lazy'} decoding="async"/></a>;
 }
 function StockBadge({stock}:{stock:number}){
- return <span className={'nr-poke-stock '+(stock?'nr-poke-stock-reported':'nr-poke-stock-restock')}><i aria-hidden="true"/>{stock?stock+' reported':'Sold out · restock'}</span>;
+ return <span className={'nr-poke-stock '+(stock?'nr-poke-stock-reported':'nr-poke-stock-restock')}><i aria-hidden="true"/>{stock?'Availability unconfirmed':'Request sourcing'}</span>;
 }
 
 
@@ -43,7 +43,7 @@ function MarketPrice({product,featured=false}:{product:MarketProduct;featured?:b
   {'variant' in reference&&<span className="nr-poke-market-variant">{reference.variant}</span>}
   <a className="nr-poke-market-source" href={marketSource(product)} target="_blank" rel="noopener noreferrer" aria-label={'View market price source for '+product}>TCGplayer via CCG Index <span aria-hidden="true">↗</span></a>
   <time dateTime={reference.asOf}>{formatMarketDate(product)}</time>
-  <span className="nr-poke-market-quote">Reference only · quote required</span>
+  <span className="nr-poke-market-quote">Market reference only · request NestRune price</span>
  </div>;
 }
 
@@ -75,11 +75,11 @@ export default function CollectorShop(){
    </div>
    <section id="pokemon-catalog" className="nr-poke-section" aria-labelledby="pokemon-catalog-title">
     <div className="nr-poke-section-head"><div><span className="nr-poke-kicker">THE COLLECTOR COLLECTION</span><h2 id="pokemon-catalog-title">Elite Trainer Boxes</h2><p>Featured release and more ETBs in the Nest.</p></div><a href="#request-order" className="nr-poke-outline">Request a quote ↗</a></div>
-    <div className="nr-poke-notice"><span aria-hidden="true">◇</span><p><strong>Quote first, payment later.</strong> Stock counts are owner-reported as of November 2, 2026 and must be confirmed. Photos are packaging references, not exact inventory. Shipping, taxes and terms are confirmed in writing before payment.</p></div>
+    <div className="nr-poke-notice"><span aria-hidden="true">◇</span><p><strong>Quote first, payment later.</strong> Historical stock counts are not current availability. Request confirmation before ordering. Photos are packaging references, not exact inventory. Shipping, taxes and terms are confirmed in writing before payment.</p></div>
     <div className="nr-poke-market-notice"><strong>Market price guide</strong><p>Dated US market references for sealed, standard English ETBs, not live quotes or guaranteed selling prices. Prices change; Hawaiʻi pricing, availability, taxes and shipping may differ.</p></div>
     <article className="nr-poke-feature">
      <div className="nr-poke-feature-media"><ProductPhoto name="30th Anniversary Elite Trainer Box" src={retailPhoto('E04')} eager/><span className="nr-poke-media-note">Packaging reference · not confirmed stock</span></div>
-     <div className="nr-poke-feature-copy"><span className="nr-poke-kicker">✦ FEATURED · 30TH CELEBRATION</span><h3>30th Anniversary <em>Elite Trainer Box</em></h3><MarketPrice product="30th Anniversary" featured/><StockBadge stock={2}/><p>2 ETBs reported on November 2. Please confirm availability and actual item photos before ordering.</p><a className="nr-poke-gold" data-shop-inquiry="30th Anniversary ETB" data-shop-select="30th Anniversary ETB" href="#request-order">Ask about availability <span aria-hidden="true">↗</span></a></div>
+     <div className="nr-poke-feature-copy"><span className="nr-poke-kicker">✦ FEATURED · 30TH CELEBRATION</span><h3>30th Anniversary <em>Elite Trainer Box</em></h3><MarketPrice product="30th Anniversary" featured/><StockBadge stock={2}/><p>Request current availability, a firm selling price and actual item photos before ordering.</p><a className="nr-poke-gold" data-shop-inquiry="30th Anniversary ETB" data-shop-select="30th Anniversary ETB" href="#request-order">Ask about availability <span aria-hidden="true">↗</span></a></div>
     </article>
     <div className="nr-poke-subhead"><h3>More ETBs in the Nest</h3><span>Subject to confirmation</span></div>
     <div className="nr-poke-products">{cards.map(p=><article className="nr-poke-card" key={p.title}>
@@ -91,19 +91,19 @@ export default function CollectorShop(){
     </article>)}</div>
    </section>
    <section className="nr-poke-section" aria-labelledby="pokemon-restock-title">
-    <div className="nr-poke-section-head"><div><span className="nr-poke-kicker">THE COLLECTION ARCHIVE</span><h2 id="pokemon-restock-title">Explore more collections</h2><p>Sold out · contact us for restock requests.</p></div></div>
+    <div className="nr-poke-section-head"><div><span className="nr-poke-kicker">THE COLLECTION ARCHIVE</span><h2 id="pokemon-restock-title">Explore more collections</h2><p>Request sourcing and current availability.</p></div></div>
     <div className="nr-poke-archive">{sourcing.map(p=><article className="nr-poke-card nr-poke-archive-card" key={p.title}>
      <div className="nr-poke-card-top"><span>◆ POKÉMON TCG</span><span>ETB</span></div>
      <ProductPhoto name={p.title+' Elite Trainer Box'} src={'/collector/products/'+p.file+'.webp'}/>
      <div className="nr-poke-card-body"><h3>{p.title}</h3><p>Elite Trainer Box · English</p></div>
      <StockBadge stock={0}/><MarketPrice product={p.title}/><a className="nr-poke-outline" data-shop-inquiry={'Restock '+p.title} href={email('Restock request: '+p.title)}>Request restock <span aria-hidden="true">↗</span></a>
     </article>)}</div>
-    <p className="nr-poke-reference-note">Product images show example packaging; artwork variants may differ. Restock items are not available for immediate purchase.</p>
+    <p className="nr-poke-reference-note">Product images show example packaging; artwork variants may differ. Archived items require availability confirmation before purchase.</p>
    </section>
    <OrderRequest/>
    <section className="nr-poke-world"><div><span className="nr-poke-kicker">MORE THAN A CARD SHOP</span><h2>Enter the NestRune world</h2><p>Collect digital Guardians. Battle rivals. Explore Rune Dungeons.</p><Link href="/" className="nr-poke-gold">Explore NestRune.app →</Link></div><div className="nr-poke-world-seal" aria-hidden="true"><span>✧</span><strong>NR</strong><small>THE NESTRUNE WORLD</small></div></section>
    <div className="nr-poke-extra"><section><span className="nr-poke-kicker">COLLECTOR SERVICES</span><h2>Graded cards &amp; raw singles</h2><p>Ask about available cards, slabs and sourcing requests.</p><a className="nr-poke-outline" data-shop-inquiry="Graded cards and singles" data-shop-select="Graded cards and singles" href="#request-order">Send a request ↗</a></section><section><span className="nr-poke-kicker">YOUR COLLECTION</span><h2>Sell or consign</h2><p>Have a collection? Contact NestRune about possible consignment.</p><a className="nr-poke-outline" data-shop-inquiry="Consignment" href={email('Consignment')}>Get in touch ↗</a></section></div>
-   <footer className="nr-poke-footer"><p>In-stock quantities are based on owner-reported inventory as of November 2, 2026 and must be confirmed before ordering. Checkout is not yet enabled for physical collectibles; no charge occurs by clicking an inquiry link. Request shipping, taxes, handling and refund terms in writing before purchase. Sold-out collections are not available for immediate purchase. Product images and hero art show reference packaging, not photographs of the exact inventory. Request actual item photos before purchase. NestRune is an independent retailer, not affiliated with or endorsed by Nintendo, Pokémon, or The Pokémon Company.</p><div><span>✧ NestRune · Hawaiʻi Island</span><Link href="/">Return to NestRune</Link></div></footer>
+   <footer className="nr-poke-footer"><p>Current inventory and selling prices must be confirmed before ordering. Checkout is not yet enabled for physical collectibles; no charge occurs by clicking an inquiry link. Request shipping, taxes, handling and refund terms in writing before purchase. Archived collections are available by sourcing inquiry only. Product images and hero art show reference packaging, not photographs of the exact inventory. Request actual item photos before purchase. NestRune is an independent retailer, not affiliated with or endorsed by Nintendo, Pokémon, or The Pokémon Company.</p><div><span>✧ NestRune · Hawaiʻi Island</span><Link href="/">Return to NestRune</Link></div></footer>
   </div>
  </main>;
 }
