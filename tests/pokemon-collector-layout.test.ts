@@ -1,64 +1,48 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
+import { marketPrices, marketSource, formatMarketPrice, formatMarketDate, type MarketProduct } from '../app/pokemon-collectibles/market-prices';
 
-test('Pokémon collector shop uses local genuine packaging references and retains all 14 listed products',()=>{
- const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
- const skuRefs=[...new Set([...page.matchAll(/retailPhoto\('([A-Z0-9-]+)'\)/g)].map(x=>x[1]))];
- assert.deepEqual(skuRefs.sort(),['E02','E04','E07','E08','E13','E14','E27']);
+const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
+const catalog=JSON.parse(page.split('const catalog = ')[1].split(';\nconst extraPhotos:')[0]) as {title:string;items:{sku:string;name:string;price:number|null;format:string}[]}[];
+const extraPhotos=JSON.parse(page.split('const extraPhotos: Record<string,string> = ')[1].split(';\nconst catalogMarket:')[0]) as Record<string,string>;
+const items=catalog.flatMap(group=>group.items);
+function assertWebp(asset:Buffer){assert.equal(asset.toString('ascii',0,4),'RIFF');assert.equal(asset.toString('ascii',8,12),'WEBP');}
+test('Pokémon customer catalog lists all 62 unique products with actual packaging references',()=>{
+ assert.equal(items.length,62);assert.equal(new Set(items.map(p=>p.sku)).size,62);
+ assert.deepEqual(catalog.map(g=>g.items.length),[14,6,9,6,13,12,2]);
+ const coverRefs=[...new Set([...page.matchAll(/retailPhoto\('([A-Z0-9-]+)'\)/g)].map(x=>x[1]))].sort();
+ assert.deepEqual(coverRefs,['E02','E08','E27']);
+ for(const p of items){assert.ok(p.name&&p.format);if(p.sku.startsWith('NR-'))assert.equal(p.price,null);else assert.ok(typeof p.price==='number'&&Number.isFinite(p.price)&&p.price>0);
+  const image=extraPhotos[p.sku];if(image){assert.ok(image.startsWith('data:image/webp;base64,'));assertWebp(Buffer.from(image.split(',')[1],'base64'));}else assertWebp(readFileSync('public/retail-partners/products/'+p.sku+'.webp'));
+ }
+ for(const sku of coverRefs)assertWebp(readFileSync('public/retail-partners/products/'+sku+'.webp'));
  const archiveFiles=[...page.matchAll(/file:'([a-z0-9-]+)'/g)].map(x=>x[1]).sort();
  assert.equal(archiveFiles.length,10);
  assert.deepEqual(readdirSync('public/collector/products').filter(x=>x.endsWith('.webp')).sort(),archiveFiles.map(x=>x+'.webp').sort());
- for(const path of [...skuRefs.map(x=>'public/retail-partners/products/'+x+'.webp'),...archiveFiles.map(x=>'public/collector/products/'+x+'.webp')]){
-  const asset=readFileSync(path);
-  assert.equal(asset.toString('ascii',0,4),'RIFF');
-  assert.equal(asset.toString('ascii',8,12),'WEBP');
- }
+ for(const file of archiveFiles)assertWebp(readFileSync('public/collector/products/'+file+'.webp'));
  assert.doesNotMatch(page,/\/collector\/ai\//);
- assert.match(page,/stock:1,image:retailPhoto\('E07'\)/);
- assert.match(page,/stock:0,image:retailPhoto\('E13'\)/);
- assert.match(page,/stock:0,image:retailPhoto\('E14'\)/);
- assert.match(page,/<StockBadge stock=\{2\}/);
- assert.match(page,/November 2, 2026/);
- assert.match(page,/not photographs of the exact inventory/);
+ assert.match(page,/Confirm availability/);assert.match(page,/not live inventory/);assert.match(page,/not photographs of the exact inventory/);
+ assert.match(page,/Checkout is not yet enabled/);assert.match(page,/11\+ items qualify/);
 });
-test('Pokémon cover-art hero, mobile grid and existing quote and tracking links are present',()=>{
- const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
+test('Pokémon cover-art hero, mobile grid and product-specific quote and tracking links are present',()=>{
  const css=readFileSync('app/pokemon-collectibles/pokemon-collectibles.css','utf8');
  const request=readFileSync('app/pokemon-collectibles/order-request.tsx','utf8');
  assert.match(page,/className="nr-poke-cover" aria-hidden="true"/);
  assert.match(css,/@media\(max-width:740px\)[\s\S]*?\.nr-poke-products,\.nr-poke-archive\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(page,/<ShopTracking\/>/);
- assert.match(page,/<OrderRequest\/>/);
- assert.match(page,/data-shop-inquiry="30th Anniversary ETB" data-shop-select="30th Anniversary ETB" href="#request-order"/);
- assert.match(page,/data-shop-inquiry=\{p.title\} data-shop-select=\{p.title\} href="#request-order"/);
- assert.match(request,/fetch\('\/api\/support'/);
- assert.match(request,/nestrune:collector-order-request/);
+ assert.match(page,/<OrderRequest catalogOptions=\{productOptions\}\/>/);
+ assert.match(page,/data-shop-inquiry=\{option\} data-shop-select=\{option\} href="#request-order"/);
+ assert.match(request,/productOptions.includes\(selected\)/);assert.match(request,/max=\{99\}/);
+ assert.match(request,/fetch\('\/api\/support'/);assert.match(request,/nestrune:collector-order-request/);
 });
-
-import { marketPrices, marketSource, formatMarketPrice, formatMarketDate, type MarketProduct } from '../app/pokemon-collectibles/market-prices';
-
-test('every listed ETB has a dated market snapshot, exact source and distinct quote action',()=>{
- const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
- const titles=['30th Anniversary',...[...page.matchAll(/title:'([^']+)',(?:stock|file):/g)].map(m=>m[1])];
- assert.equal(titles.length,14);
- assert.deepEqual(Object.keys(marketPrices).sort(),titles.sort());
- assert.equal(new Set(Object.values(marketPrices).map(x=>x.productId)).size,14);
- for(const name of titles as MarketProduct[]){
-  const price=marketPrices[name];
-  assert.ok(Number.isFinite(price.usd)&&price.usd>0);
-  assert.match(price.asOf,/^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(!Number.isNaN(Date.parse(price.asOf)));
-  assert.equal(marketSource(name),'https://ccgindex.com/item/'+price.productId);
-  assert.match(formatMarketPrice(name),/^\$[\d,]+\.\d{2}$/);
-  assert.match(formatMarketDate(name),/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
- }
- assert.match(page,/<MarketPrice product="30th Anniversary" featured\/>/);
- assert.equal((page.match(/<MarketPrice product=\{p.title\}\/>/g)||[]).length,2);
- assert.match(page,/Reference only · quote required/);
- assert.match(page,/not live quotes or guaranteed selling prices/);
- assert.match(page,/Hawaiʻi pricing, availability, taxes and shipping may differ/);
- assert.equal(marketPrices['Evolving Skies'].productId,242443);
- assert.equal(marketPrices['Temporal Forces'].variant,'Walking Wake');
- assert.equal(marketPrices['Paradox Rift'].variant,'Roaring Moon');
+test('all 14 previously published ETB market references remain separate from retail prices and quotes',()=>{
+ const titles=Object.keys(marketPrices) as MarketProduct[];
+ assert.equal(titles.length,14);assert.equal(new Set(Object.values(marketPrices).map(x=>x.productId)).size,14);
+ for(const name of titles){const price=marketPrices[name];assert.ok(Number.isFinite(price.usd)&&price.usd>0);assert.match(price.asOf,/^\d{4}-\d{2}-\d{2}$/);assert.ok(!Number.isNaN(Date.parse(price.asOf)));assert.equal(marketSource(name),'https://ccgindex.com/item/'+price.productId);assert.match(formatMarketPrice(name),/^\$[\d,]+\.\d{2}$/);assert.match(formatMarketDate(name),/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);}
+ assert.match(page,/E04:'30th Anniversary',E07:'Destined Rivals',E13:'Prismatic Evolutions',E14:'Surging Sparks'/);
+ assert.match(page,/<MarketPrice product=\{catalogMarket\[p.sku\]!\}\/>/);
+ assert.match(page,/<MarketPrice product=\{p.title\}\/>/);
+ assert.match(page,/Reference only · quote required/);assert.match(page,/not live quotes or guaranteed selling prices/);assert.match(page,/Hawaiʻi pricing, availability, taxes and shipping may differ/);
+ assert.equal(marketPrices['Evolving Skies'].productId,242443);assert.equal(marketPrices['Temporal Forces'].variant,'Walking Wake');assert.equal(marketPrices['Paradox Rift'].variant,'Roaring Moon');
 });
