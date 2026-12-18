@@ -1,9 +1,10 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 
-const productOptions=['30th Anniversary ETB','30th Anniversary ETB bundle','Destined Rivals','Prismatic Evolutions','Surging Sparks','Graded cards and singles','Other Pokémon product'];
+const defaultOptions=['30th Anniversary ETB','30th Anniversary ETB bundle','Destined Rivals','Prismatic Evolutions','Surging Sparks','Graded cards and singles','Other Pokémon product'];
 
-export default function OrderRequest(){
+export default function OrderRequest({catalogOptions=[]}:{catalogOptions?:string[]}){
+  const productOptions=useMemo(()=>[...catalogOptions,...defaultOptions],[catalogOptions]);
   const [product,setProduct]=useState(productOptions[0]);
   const [name,setName]=useState('');
   const [email,setEmail]=useState('');
@@ -24,7 +25,7 @@ export default function OrderRequest(){
     }
     document.addEventListener('click',selectProduct);
     return ()=>document.removeEventListener('click',selectProduct);
-  },[]);
+  },[productOptions]);
 
   async function submit(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -43,15 +44,15 @@ export default function OrderRequest(){
 
   return <section id='request-order' className='ns-request' aria-label='Pokémon product purchase request'>
     <div><span className='ns-request-kicker'>READY TO ORDER?</span><h2>Request a confirmed purchase quote</h2>
-      <p>No payment is taken here. We confirm physical stock and actual item photos, then provide shipping, taxes and written terms before sending payment instructions.</p>
+      <p>No payment is taken here. For orders of 11+ items or mix-and-match bundles, include your requested products and quantities in the notes. We confirm stock, photos, final prices, shipping, GET and written terms before payment.</p>
     </div>
     <form onSubmit={submit}>
       <label>Choose product<select value={product} onChange={e=>setProduct(e.target.value)}>{productOptions.map(v=><option key={v}>{v}</option>)}</select></label>
       <label>Full name<input required minLength={2} maxLength={80} autoComplete='name' value={name} onChange={e=>setName(e.target.value)}/></label>
       <label>Email for your quote<input required type='email' maxLength={254} autoComplete='email' value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <div className='ns-request-row'><label>Quantity<input required type='number' min={1} max={4} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label>
+      <div className='ns-request-row'><label>Quantity<input required type='number' min={1} max={99} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label>
       <label>US shipping ZIP<input required inputMode='numeric' autoComplete='postal-code' pattern='[0-9]{5}' placeholder='96740' value={zip} onChange={e=>setZip(e.target.value)}/></label></div>
-      <label>Questions or requests (optional)<textarea maxLength={500} rows={3} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+      <label>Other product codes, quantities, mix-and-match or requests (optional)<textarea maxLength={500} rows={3} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
       <label className='ns-honeypot' aria-hidden='true'>Website<input tabIndex={-1} autoComplete='off' value={website} onChange={e=>setWebsite(e.target.value)}/></label>
       <p className='ns-request-terms'>Submitting is an inquiry, not a reservation or completed sale. No card details or full shipping address are collected here.</p>
       <button type='submit' disabled={sending}>{sending?'Sending request…':'SEND PURCHASE REQUEST →'}</button>
