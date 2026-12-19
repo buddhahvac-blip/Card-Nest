@@ -1,7 +1,7 @@
 export const TARGET_CONTRIBUTION_MARGIN_BPS = 2000;
 export const MAX_MONEY_CENTS = 100_000_000;
 export const COMMERCE_AGENTS = [
-  { id: 'supplier', name: 'Supplier Acquisition', purpose: 'Qualify suppliers and compare landed costs.', state: 'not-connected' },
+  { id: 'supplier', name: 'Supplier Acquisition', purpose: 'Compare owner-provided quotes; automated sourcing remains disconnected.', state: 'manual-ready' },
   { id: 'customer', name: 'Customer Acquisition', purpose: 'Research traffic and prepare conversion campaigns.', state: 'not-connected' },
   { id: 'profitability', name: 'Profitability', purpose: 'Review real owner-entered deal economics.', state: 'manual-ready' },
   { id: 'competitor', name: 'Competitive Intelligence', purpose: 'Benchmark TCG stores and recommend improvements.', state: 'not-connected' },
