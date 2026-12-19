@@ -6,6 +6,7 @@ import awakening from './awakening.module.css';
 import {createAwakeningAudio} from '@/lib/awakening-audio';
 import {seasonCard,themeColors} from '@/lib/season-manifest';
 import {packDefinitions} from '@/lib/catalog';
+import {paidPackById} from '@/lib/paid-guardian-packs';
 import {Sparkles,ArrowRight,RotateCcw,HeartPulse,ShieldCheck,Flame,Droplets,Leaf,Zap,Moon} from 'lucide-react';
 import {showcaseFor} from '@/lib/showcase';
 import ShowcaseCard from './showcase-card';
@@ -54,7 +55,8 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
  const pointer=useRef<{x:number;y:number;id:number}|null>(null);
  const started=useRef(false);
  const audio=useRef<ReturnType<typeof createAwakeningAudio>|null>(null);
- const p=packDefinitions.find(x=>x.id===pack)||packDefinitions[0];
+ const paid=paidPackById(pack);
+ const p=packDefinitions.find(x=>x.id===(paid?.artPack||pack))||packDefinitions[0];
  useEffect(()=>{const q=window.matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>setReduced(q.matches);sync();q.addEventListener('change',sync);return()=>q.removeEventListener('change',sync)},[]);
  useEffect(()=>{if(stage!=='opening')return;const t=setTimeout(()=>setStage('draw'),reduced?0:1500);return()=>clearTimeout(t)},[stage,reduced]);
  function cue(kind:'open'|'flip'|'all'){
@@ -80,7 +82,7 @@ export function PackReveal({cards,pack,onInspect,onDone,saved=true}:{saved?:bool
  function revealTo(n:number,all=false){if(n<=shown)return;cue(all?'all':'flip');setShown(Math.min(cards.length,n))}
  const finished=stage==='draw'&&shown===cards.length;
  return <div className={awakening.theater}>
-  <div className="eyebrow">THE AWAKENING · {p.name.toUpperCase()} PACK</div>
+  <div className="eyebrow">THE AWAKENING · {(paid?.name||p.name).toUpperCase()} PACK</div>
   <h2 aria-live="polite">{stage==='sealed'?'Awaken your Guardians.':stage==='opening'?'The runes are coming alive…':finished?'Your nest just grew.':'Meet your Guardians.'}</h2>
   {stage!=='draw'?<>
    <div className={awakening.stage+' '+(stage==='opening'?awakening.opening:'')}>

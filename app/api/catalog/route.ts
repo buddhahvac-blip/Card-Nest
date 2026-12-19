@@ -18,7 +18,7 @@ export async function GET(){
   const payment=paymentReadiness();
   const art=commonMasterArt as Record<string,string>;
   const uploadedEligible=cards.rows.filter(card=>(card.release_status==='preview'||card.release_status==='released')&&card.is_collectible&&card.is_pack_eligible&&card.art&&card.art_status==='live').map(card=>card.id);
-  const publicCards=cards.rows.map(card=>isPreviewCollectible(card.id)?{
+  const publicCards=cards.rows.map(card=>isPreviewCollectible(card.id)&&card.release_status!=='released'?{
    ...card,
    art:card.art||art[card.id]||null,
    status:'preview',
@@ -29,6 +29,6 @@ export async function GET(){
    const currentPreview=!pack.sale_enabled&&pack.drop_version.startsWith('preview-')&&packDefinitions.some(def=>def.id===pack.id);
    return currentPreview?{...pack,drop_version:previewDropVersion,drops:previewPackDrops(pack.id,uploadedEligible)}:pack;
   });
-  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady,paymentMode:payment.mode,plannedTotal:369,publicSignupsEnabled:process.env.PUBLIC_SIGNUPS_ENABLED==='true'});
+  return json({cards:publicCards,packs:publicPacks,commonSupply,paymentsEnabled:payment.checkoutReady&&process.env.STRIPE_AUTOMATIC_TAX_ENABLED==='true',paymentMode:payment.mode,plannedTotal:369,publicSignupsEnabled:process.env.PUBLIC_SIGNUPS_ENABLED==='true'});
  }catch(e){return failure(e)}
 }

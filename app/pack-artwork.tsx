@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import {packDefinitions} from '@/lib/catalog';
+import {paidPackById} from '@/lib/paid-guardian-packs';
 import {packHero} from '@/lib/pack-store';
 
 export default function PackArtwork({packId,hero=false}:{packId?:string;hero?:boolean}){
@@ -15,7 +16,7 @@ export default function PackArtwork({packId,hero=false}:{packId?:string;hero?:bo
   />
  </div>;
 
- const pack=packDefinitions.find(p=>p.id===packId);
+ const pack=packDefinitions.find(p=>p.id===(paidPackById(packId||'')?.artPack||packId));
  if(!pack)return null;
  return <div className={`pack-product-art pack-product-${pack.id}`}>
   <Image

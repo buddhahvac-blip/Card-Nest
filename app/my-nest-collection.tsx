@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {CheckCircle2, ChevronDown, Layers, PackageOpen, RotateCcw} from 'lucide-react';
 import {seasonCard} from '@/lib/season-manifest';
 import {packDefinitions} from '@/lib/catalog';
+import {paidPackById} from '@/lib/paid-guardian-packs';
 import {GuardianCard} from './cards';
 import styles from './my-nest-collection.module.css';
 
@@ -46,8 +47,9 @@ export default function MyNestCollection({cards,openings,onInspect,onReplay,onSe
   {tab==='packs'?<div className={styles.packs}>
    {openings.length?openings.map((opening,index)=>{
     const key=openingKey(opening,index), expanded=activeKey===key&&!collapsed;
-    const pack=packDefinitions.find(p=>p.id===opening.pack);
-    const packName=pack?pack.name+' Pack':'Saved pack';
+    const paid=paidPackById(opening.pack);
+    const pack=packDefinitions.find(p=>p.id===(paid?.artPack||opening.pack));
+    const packName=paid?paid.name+' Pack':pack?pack.name+' Pack':'Saved pack';
     return <article className={styles.pack} key={key}>
      <button type="button" className={styles.packHeader} aria-expanded={expanded} aria-controls={'saved-pack-'+index} onClick={()=>{setSelected(key);setCollapsed(expanded)}}>
       {pack&&<img className={styles.wrapper} src={'/art/'+pack.file} alt="" loading="lazy"/>}

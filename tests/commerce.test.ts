@@ -42,3 +42,20 @@ test('new collector free pack is saved once and status supports replay without a
  assert.deepEqual(saved.map((r:any)=>r.card),first.cards);
  const other=freePackStatusRequest('other');assert.deepEqual((await pg.query<any>(other.sql,other.params)).rows,[]);
 });
+
+import {paidGuardianPacks} from '../lib/paid-guardian-packs';
+test('confirmed paid Discovery orders deliver exactly the disclosed cards once',async()=>{
+ await pg.exec("INSERT INTO seasons VALUES('fixed-season','Fixed packs',369,'preview'); INSERT INTO users(id) VALUES('fixed-user')");
+ for(const p of paidGuardianPacks){
+  for(const id of p.cards)await pg.query("INSERT INTO cards(id,season_id,number,name,family,rarity,lore,status,art,release_status,is_collectible,is_pack_eligible,art_status) VALUES($1,'fixed-season',$2,$1,'Bloom','common','Test','preview','/fixture.webp','released',true,true,'live')",[id,Number(id.split('-').at(-1))]);
+  await pg.query("INSERT INTO packs(id,season_id,name,count,drop_version,drops,price_cents,currency,stripe_price_id,sale_enabled) VALUES($1,'fixed-season',$2,$3,'fixed-discovery-v1',$4,$5,'usd','price_fixture',true)",[p.id,p.name,p.cards.length,JSON.stringify(p.cards.map(card=>({card,weight:1}))),p.priceCents]);
+  const order='order-'+p.id,sessionId='cs_test_'+p.id;
+  await pg.query("INSERT INTO purchases(id,user_id,pack_id,amount,currency,price_id,request_key,session_id) VALUES($1,'fixed-user',$2,$3,'usd','price_fixture',$1,$4)",[order,p.id,p.priceCents,sessionId]);
+  const paid:PaidSession={id:sessionId,payment_status:'paid',mode:'payment',amount_total:p.priceCents,currency:'usd',client_reference_id:'fixed-user',metadata:{order_id:order,pack_id:p.id},payment_intent:'pi_'+p.id};
+  await Promise.all([fulfillSession('evt_'+p.id,'checkout.session.completed',paid,run),fulfillSession('return:'+sessionId,'checkout.reconciled',paid,run)]);
+  const {rows}=await pg.query<any>('SELECT id FROM entitlements WHERE purchase_id=$1',[order]);assert.equal(rows.length,1);
+  const opened=await openEntitlement('fixed-user',rows[0].id,run),replay=await openEntitlement('fixed-user',rows[0].id,run);
+  assert.deepEqual(opened.cards,[...p.cards]);assert.equal(replay.id,opened.id);
+  const copies=await pg.query<any>('SELECT card FROM copies WHERE opening_id=$1 ORDER BY position',[opened.id]);assert.deepEqual(copies.rows.map(r=>r.card),[...p.cards]);
+ }
+});
