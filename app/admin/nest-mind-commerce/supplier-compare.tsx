@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {COST_FIELDS,type CommerceQuote} from '@/lib/nest-mind-commerce';
 import type {SupplierComparison} from '@/lib/nest-mind-supplier';
+import type {AuditStatus} from '@/lib/nest-mind-activity';
 import styles from './pilot.module.css';
 const labels=['Product cost','Inbound freight','Outbound shipping & packing','Payment / platform fees','Customer acquisition','Other variable costs'];
 type Entry={supplier:string;sourceReference:string;quoteDate:string;verified:boolean;costsConfirmed:boolean;costs:string[]};
@@ -11,10 +12,10 @@ const usd=(v:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'
 export default function SupplierCompare(){
  const [product,setProduct]=useState(''),[quantity,setQuantity]=useState(''),[revenue,setRevenue]=useState('');
  const [offers,setOffers]=useState<Entry[]>([empty(),empty()]);
- const [result,setResult]=useState<SupplierComparison|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [result,setResult]=useState<(SupplierComparison & {auditStatus:AuditStatus})|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  function patch(i:number,value:Partial<Entry>){setOffers(old=>old.map((o,j)=>i===j?{...o,...value}:o));setResult(null)}
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy)return;setBusy(true);setError('');setResult(null);
-  try{const payload={product,quantity:Number(quantity),offers:offers.map(o=>({supplier:o.supplier,sourceReference:o.sourceReference,quoteDate:o.quoteDate,verified:o.verified,quote:{revenueCents:cents(revenue),costsConfirmed:o.costsConfirmed,...Object.fromEntries(COST_FIELDS.map((k,i)=>[k,cents(o.costs[i])]))} as CommerceQuote}))};
+  try{const payload={requestId:crypto.randomUUID(),product,quantity:Number(quantity),offers:offers.map(o=>({supplier:o.supplier,sourceReference:o.sourceReference,quoteDate:o.quoteDate,verified:o.verified,quote:{revenueCents:cents(revenue),costsConfirmed:o.costsConfirmed,...Object.fromEntries(COST_FIELDS.map((k,i)=>[k,cents(o.costs[i])]))} as CommerceQuote}))};
    const r=await fetch('/api/admin/nest-mind-commerce/supplier',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const b=await r.json();if(!r.ok)throw new Error(b.error||'Comparison unavailable');setResult(b);
   }catch(e){setError(e instanceof Error?e.message:'Comparison unavailable')}finally{setBusy(false)}
@@ -32,6 +33,6 @@ export default function SupplierCompare(){
  <label className={styles.check}><input type="checkbox" checked={o.verified} onChange={e=>patch(i,{verified:e.target.checked})}/> I verified supplier legitimacy, product and quote.</label>
  <label className={styles.check}><input type="checkbox" checked={o.costsConfirmed} onChange={e=>patch(i,{costsConfirmed:e.target.checked})}/> All variable costs confirmed, including freight to Hawaii.</label>
  </article>)}</div><button type="submit" disabled={busy}>{busy?'Comparing…':'Compare offers'}</button></fieldset></form>
- <div aria-live="polite">{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{result.recommendedIndex===null?'No eligible offer':result.offers[result.recommendedIndex].supplier+' is the strongest eligible offer'}</h3>{result.offers.map((o,i)=><div key={i} className={styles.card}><h3>{o.supplier}</h3><p>{o.reason} · quote {o.quoteDate}</p><div className={styles.metrics}><div><span>Landed cost</span><strong>{usd(o.landedCostCents)}</strong></div><div><span>Contribution</span><strong>{usd(o.review.contributionCents)}</strong></div><div><span>Margin</span><strong>{(o.review.marginBps/100).toFixed(2)}%</strong></div></div></div>)}<p>Recommendation only; not an approval or purchase. Quotes older than 30 days require re-verification. Results are not yet stored.</p></article>}</div>
+ <div aria-live="polite">{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{result.recommendedIndex===null?'No eligible offer':result.offers[result.recommendedIndex].supplier+' is the strongest eligible offer'}</h3>{result.offers.map((o,i)=><div key={i} className={styles.card}><h3>{o.supplier}</h3><p>{o.reason} · quote {o.quoteDate}</p><div className={styles.metrics}><div><span>Landed cost</span><strong>{usd(o.landedCostCents)}</strong></div><div><span>Contribution</span><strong>{usd(o.review.contributionCents)}</strong></div><div><span>Margin</span><strong>{(o.review.marginBps/100).toFixed(2)}%</strong></div></div></div>)}<p>Recommendation only; not an approval or purchase. Quotes older than 30 days require re-verification. Activity: {result.auditStatus}.</p></article>}</div>
  </section>
 }
