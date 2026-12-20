@@ -43,7 +43,11 @@ export default function Auth(){
    }
    const r=await client.signIn.email({email,password});
    if(r.error)setError(r.error.message||'Could not sign in');
-   else window.location.assign('/#My%20Nest')
+   else {
+    const next=new URLSearchParams(window.location.search).get('next');
+    // Strict allowlist: no arbitrary redirect URLs or changes to ordinary sign-in.
+    window.location.assign(next==='/admin/nest-mind-commerce'?next:'/#My%20Nest')
+   }
   }catch{
    setError(mode==='signup'?'Could not create your beta account. Please retry.':'Could not sign in. Please retry.')
   }finally{setBusy(false)}
