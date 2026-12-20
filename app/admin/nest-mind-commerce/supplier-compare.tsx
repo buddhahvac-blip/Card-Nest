@@ -14,25 +14,27 @@ export default function SupplierCompare(){
  const [offers,setOffers]=useState<Entry[]>([empty(),empty()]);
  const [result,setResult]=useState<(SupplierComparison & {auditStatus:AuditStatus})|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  function patch(i:number,value:Partial<Entry>){setOffers(old=>old.map((o,j)=>i===j?{...o,...value}:o));setResult(null)}
+ function addOffer(){setOffers(old=>old.length<10?[...old,empty()]:old);setResult(null);setError('')}
+ function removeOffer(i:number){setOffers(old=>old.length>2?old.filter((_,j)=>j!==i):old);setResult(null);setError('')}
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy)return;setBusy(true);setError('');setResult(null);
   try{const payload={requestId:crypto.randomUUID(),product,quantity:Number(quantity),offers:offers.map(o=>({supplier:o.supplier,sourceReference:o.sourceReference,quoteDate:o.quoteDate,verified:o.verified,quote:{revenueCents:cents(revenue),costsConfirmed:o.costsConfirmed,...Object.fromEntries(COST_FIELDS.map((k,i)=>[k,cents(o.costs[i])]))} as CommerceQuote}))};
    const r=await fetch('/api/admin/nest-mind-commerce/supplier',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const b=await r.json();if(!r.ok)throw new Error(b.error||'Comparison unavailable');setResult(b);
   }catch(e){setError(e instanceof Error?e.message:'Comparison unavailable')}finally{setBusy(false)}
  }
- return <section className={styles.review} aria-labelledby="supplier-review"><h2 id="supplier-review">Supplier quote comparison</h2><p>Compare two actual offers for the same exact item, language, condition and quantity delivered to Hawaii. Enter totals for the entire lot, not per box. No supplier is contacted.</p>
+ return <section className={styles.review} aria-labelledby="supplier-review"><h2 id="supplier-review">Supplier quote comparison</h2><p>Compare two to ten actual offers for the same exact item, language, condition and quantity delivered to Hawaii. Enter totals for the entire lot, not per box. No supplier is contacted.</p>
  <form onSubmit={submit}><fieldset disabled={busy}><div className={styles.fields}>
  <label>Exact product / SKU<input required maxLength={200} value={product} onChange={e=>{setProduct(e.target.value);setOffers(old=>old.map(o=>({...o,verified:false,costsConfirmed:false})));setResult(null)}}/></label>
  <label>Quantity<input required type="number" min={1} max={10000} value={quantity} onChange={e=>{setQuantity(e.target.value);setOffers(old=>old.map(o=>({...o,verified:false,costsConfirmed:false})));setResult(null)}}/></label>
  <label>Expected total sale revenue (USD, excluding tax)<input required inputMode="decimal" value={revenue} onChange={e=>{setRevenue(e.target.value);setOffers(old=>old.map(o=>({...o,costsConfirmed:false})));setResult(null)}}/></label></div>
- <div className={styles.grid}>{offers.map((o,i)=><article key={i} className={styles.card}><h3>Supplier {i+1}</h3><div className={styles.fields}>
+ <div className={styles.grid}>{offers.map((o,i)=><article key={i} className={styles.card}><h3>Supplier {i+1}</h3>{offers.length>2&&<button type="button" onClick={()=>removeOffer(i)} aria-label={`Remove supplier ${i+1}`}>Remove offer</button>}<div className={styles.fields}>
  <label>Supplier<input required maxLength={100} value={o.supplier} onChange={e=>patch(i,{supplier:e.target.value,verified:false})}/></label>
  <label>Quote reference (no personal or payment data)<input required maxLength={200} value={o.sourceReference} onChange={e=>patch(i,{sourceReference:e.target.value,verified:false})}/></label>
  <label>Quote date<input required type="date" value={o.quoteDate} onChange={e=>patch(i,{quoteDate:e.target.value,verified:false})}/></label>
  {labels.map((label,j)=><label key={label}>{label} (USD)<input required inputMode="decimal" value={o.costs[j]} onChange={e=>patch(i,{costs:o.costs.map((v,k)=>j===k?e.target.value:v),costsConfirmed:false})}/></label>)}</div>
  <label className={styles.check}><input type="checkbox" checked={o.verified} onChange={e=>patch(i,{verified:e.target.checked})}/> I verified supplier legitimacy, product and quote.</label>
  <label className={styles.check}><input type="checkbox" checked={o.costsConfirmed} onChange={e=>patch(i,{costsConfirmed:e.target.checked})}/> All variable costs confirmed, including freight to Hawaii.</label>
- </article>)}</div><button type="submit" disabled={busy}>{busy?'Comparing…':'Compare offers'}</button></fieldset></form>
+ </article>)}</div><p>{offers.length} of 10 offers</p>{offers.length<10&&<button type="button" onClick={addOffer}>Add another supplier</button>}<button type="submit" disabled={busy}>{busy?'Comparing…':'Compare offers'}</button></fieldset></form>
  <div aria-live="polite">{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{result.recommendedIndex===null?'No eligible offer':result.offers[result.recommendedIndex].supplier+' is the strongest eligible offer'}</h3>{result.offers.map((o,i)=><div key={i} className={styles.card}><h3>{o.supplier}</h3><p>{o.reason} · quote {o.quoteDate}</p><div className={styles.metrics}><div><span>Landed cost</span><strong>{usd(o.landedCostCents)}</strong></div><div><span>Contribution</span><strong>{usd(o.review.contributionCents)}</strong></div><div><span>Margin</span><strong>{(o.review.marginBps/100).toFixed(2)}%</strong></div></div></div>)}<p>Recommendation only; not an approval or purchase. Quotes older than 30 days require re-verification. Activity: {result.auditStatus}.</p></article>}</div>
  </section>
 }
