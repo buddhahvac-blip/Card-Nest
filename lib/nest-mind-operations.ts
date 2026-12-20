@@ -22,7 +22,7 @@ export function planOperations(signals:readonly WorkSignal[], options:{now:strin
  const now=timestamp(options.now),limit=options.limit??MAX_QUEUE;
  if(!Number.isFinite(now)||typeof options.paused!=='boolean'||!Number.isSafeInteger(limit)||limit<1||limit>MAX_QUEUE||!Array.isArray(signals)||signals.length>MAX_INPUT)throw new RangeError('Invalid work planning scope.');
  const byKey=new Map<string,WorkItem>();
- for(const s of signals){
+ for(const s of signals as readonly WorkSignal[]){
   if(!s||!Object.hasOwn(WORK_TYPES,s.kind)||!opaqueId(s.subjectId)||typeof s.sourceVerified!=='boolean')throw new RangeError('Invalid work signal.');
   const when=timestamp(s.observedAt);if(!Number.isFinite(when)||when>now)throw new RangeError('Invalid evidence timestamp.');
   const role=WORK_TYPES[s.kind],key=s.kind+':'+s.subjectId;
