@@ -20,3 +20,8 @@ Repository: buddhahvac-blip/Card-Nest; branch `nest-mind-commerce-pilot`; draft 
 
 ## Non-negotiable constraints
 Founder-only, no new spending without approval, no credentials or customer personal information in logs, no production or game/checkout changes. Existing Guardian Enforcer remains separate; enforce the pilot's deny-by-default policy. Use real observed progress only.
+
+## Continuation — Operations Review workspace
+- Full Vercel build exposed a strict TypeScript narrowing issue in `planOperations`; corrected in commit `3f72e379710de5e8e99412c1ae29bd3e7e59d946`. Earlier local tests did not check TypeScript types. New builds are pending.
+- Owner-only AI Agents view now includes `operations-review.tsx`: owner-entered non-personal references, manual verification, bounded/deduplicated prioritization, specialist routing, session pause/resume and clear. No job execution or persistence; page reload clears the work plan. It is reachable from Overview → Organize work. Latest UI/style commit `3f40d146a59443db2029a05c4d23ac8e2fb75ae9`.
+- Neon account is on Free and has four existing projects for store and independent QA. No dedicated Nest Mind project exists. Asked the founder to authorize a separate project within the existing free allowance before provisioning. Do not reuse store or unrelated QA databases or upgrade paid plan. Once authorized, verify free limits, provision an isolated database, apply the checked-in activity migration, use restricted credentials, and verify actual authenticated writes and reads in preview.
