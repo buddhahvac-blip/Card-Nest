@@ -7,6 +7,8 @@ export const COMMERCE_AGENTS = [
   { id: 'competitor', name: 'Competitive Intelligence', purpose: 'Benchmark TCG stores and recommend improvements.', state: 'not-connected' },
   { id: 'fulfillment', name: 'Order & Fulfillment', purpose: 'Reconcile order and shipment exceptions.', state: 'planned' },
   { id: 'retention', name: 'Customer Retention', purpose: 'Identify repeat-sale opportunities and draft follow-ups.', state: 'planned' },
+  { id: 'inventory', name: 'Inventory & Catalog', purpose: 'Compare verified exact-SKU stock evidence and flag discrepancies; no inventory or catalog updates.', state: 'foundation-ready' },
+  { id: 'communications', name: 'Communications', purpose: 'Route classified supplier and customer messages for review; mailbox and sending remain disconnected.', state: 'foundation-ready' },
 ] as const;
 
 export const COST_FIELDS = ['productCostCents','inboundFreightCents','outboundFulfillmentCents','feesCents','acquisitionCostCents','otherVariableCostCents'] as const;
