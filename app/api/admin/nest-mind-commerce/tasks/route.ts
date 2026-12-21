@@ -1,5 +1,6 @@
+import {allowPilotReview} from '@/lib/nest-mind-rate-limit';
 import {studioOwner} from '@/lib/studio-auth';
-import {json,failure,strictBody,rateLimit} from '@/lib/http';
+import {json,failure,strictBody} from '@/lib/http';
 import {activityQuery} from '@/lib/nest-mind-activity-store';
 import {saveReviewTask,loadReviewTasks,setReviewPaused,isReviewPaused} from '@/lib/nest-mind-task-store';
 import {WORK_TYPES,type WorkKind} from '@/lib/nest-mind-operations';
@@ -20,9 +21,9 @@ export async function POST(req:Request){
  try{
  const owner=await studioOwner();if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
  const input=await strictBody(req,inputSchema,2048);
- await rateLimit('nest-mind-tasks:'+owner.userId,20);
  const query=activityQuery();if(!query)return json({error:'Pilot storage disabled.'},503);
  if(input.action==='pause'){await setReviewPaused(query,owner.userId,input.paused);return json({paused:input.paused});}
+ if(!await allowPilotReview(query,owner.userId,'task'))return json({error:'Please wait a minute before trying again.'},429);
  const now=new Date().toISOString();
  return json(await saveReviewTask(query,owner.userId,{kind:input.kind as WorkKind,subjectId:input.subjectId,sourceVerified:input.sourceVerified,observedAt:now},now));
  }catch(error){return failure(error)}

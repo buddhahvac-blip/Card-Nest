@@ -1,9 +1,10 @@
+import {allowPilotReview} from '@/lib/nest-mind-rate-limit';
 import {studioOwner} from '@/lib/studio-auth';
-import {strictBody,rateLimit,failure,json} from '@/lib/http';
+import {strictBody,failure,json} from '@/lib/http';
 import {reviewCommerceQuote,MAX_MONEY_CENTS} from '@/lib/nest-mind-commerce';
 import {z} from 'zod';
 import {marginSummary} from '@/lib/nest-mind-activity';
-import {saveActivity} from '@/lib/nest-mind-activity-store';
+import {saveActivity,activityQuery} from '@/lib/nest-mind-activity-store';
 
 export const dynamic='force-dynamic';
 const money=z.number().int().min(0).max(MAX_MONEY_CENTS);
@@ -14,7 +15,8 @@ export async function POST(req:Request){
   const owner=await studioOwner();
   if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
   const input=await strictBody(req,quote,2048);
-  await rateLimit('nest-mind-commerce-review:'+owner.userId,20);
+  const query=activityQuery();if(!query)return json({error:'Isolated pilot storage disabled.'},503);
+  if(!await allowPilotReview(query,owner.userId,'margin'))return json({error:'Please wait a minute before trying again.'},429);
   const review=reviewCommerceQuote(input);
   const auditStatus=await saveActivity(owner.userId,input.requestId,marginSummary(review));
   return json({...review,auditStatus});

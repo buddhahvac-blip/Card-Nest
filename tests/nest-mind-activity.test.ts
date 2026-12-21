@@ -12,6 +12,12 @@ test('only explicitly pinned, separate Neon preview endpoint is allowed',()=>{
  assert.equal(activityConnection({...env,DATABASE_URL:'postgresql://main:fake@ep-pilot.us-east-2.aws.neon.tech/db'}),null);
  assert.equal(activityConnection({...env,NEST_MIND_ACTIVITY_EXPECTED_HOST:'wrong'}),null);
  assert.equal(activityConnection({...env,NEST_MIND_ACTIVITY_ENABLED:'false'}),null);
+ assert.equal(activityConnection({...env,DATABASE_URL:undefined}),null);
+ const isolated={...env,DATABASE_URL:undefined,NEST_MIND_ISOLATED_ONLY:'true',VERCEL_GIT_COMMIT_REF:'nest-mind-commerce-pilot'};
+ assert.ok(activityConnection(isolated));
+ assert.equal(activityConnection({...isolated,VERCEL_GIT_COMMIT_REF:'main'}),null);
+ assert.equal(activityConnection({...isolated,VERCEL_ENV:'production'}),null);
+ assert.equal(activityConnection({...isolated,DATABASE_URL:env.DATABASE_URL}),null);
 });
 test('real PostgreSQL schema, atomic completion, duplicate protection, owner-scoped redacted history',async()=>{
  const db=new PGlite();try{

@@ -1,11 +1,13 @@
 'use client';
-import {useState,type FormEvent} from 'react';
+import {useRef,useState,type FormEvent} from 'react';
 import {COMMERCE_AGENTS,COST_FIELDS,type QuoteReview,type CommerceQuote} from '@/lib/nest-mind-commerce';
 import styles from './pilot.module.css';
 import SupplierCompare from './supplier-compare';
 import OperationsReview from './operations-review';
 import ActivityHistory from './activity-history';
 import EvidenceReviewPanel from './evidence-review';
+import AnalysisQueue from './analysis-queue';
+import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
 
 const tabs=[{id:'overview',label:'Overview'},{id:'agents',label:'AI agents'},{id:'suppliers',label:'Suppliers'},{id:'profit',label:'Profit check'},{id:'activity',label:'Activity log'}] as const;
@@ -25,10 +27,15 @@ export default function CommercePilot(){
  const [result,setResult]=useState<(QuoteReview & {auditStatus:AuditStatus})|null>(null);
  const [error,setError]=useState('');
  const [working,setWorking]=useState(false);
+ const [queued,setQueued]=useState('');
+ const pendingRequest=useRef<AnalysisRequest|null>(null);
  async function evaluate(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(working)return;setWorking(true);setError('');setResult(null);
+  event.preventDefault();if(working)return;setWorking(true);setError('');setResult(null);setQueued('');
   try{
    const input={revenueCents:cents(values.revenueCents),...Object.fromEntries(COST_FIELDS.map(key=>[key,cents(values[key])])),costsConfirmed:confirmed} as CommerceQuote;
+   if((event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='queue'){
+    setQueued(await submitAnalysis({workflow:'profitability',quote:input},pendingRequest));return;
+   }
    const response=await fetch('/api/admin/nest-mind-commerce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,requestId:crypto.randomUUID()})});
    const body=await response.json();if(!response.ok)throw new Error(body.error||'Review unavailable');setResult(body as QuoteReview & {auditStatus:AuditStatus});
   }catch(e){setError(e instanceof Error?e.message:'Review unavailable');}finally{setWorking(false)}
@@ -47,9 +54,9 @@ export default function CommercePilot(){
    <p><a className={styles.backLink} href="https://nestrune-owner-feed.vercel.app/">Back to NestRune Owner dashboard</a></p>
   </div>
   <div className={styles.panel} hidden={section!=='agents'}>
-  <section aria-labelledby="crew"><h2 id="crew">Operations Manager</h2><article className={styles.card}><span className={styles.roleStatus}>Foundation built</span><h3>Central work coordination</h3><p>Review tasks are owner-scoped, and a bounded analysis worker exists for supplier and profitability jobs. The command center does not confirm autonomous scheduling or external actions.</p></article><OperationsReview/><h2>Specialist agent team</h2><div className={styles.grid}>{COMMERCE_AGENTS.map(agent=><article key={agent.id} className={styles.card}><span className={styles.roleStatus} data-state={agent.state}>{status[agent.state]}</span><h3>{agent.name}</h3><p>{agent.purpose}</p></article>)}</div></section></div>
-  <div className={styles.panel} hidden={section!=='profit'}><section aria-labelledby="margin" className={styles.review}><div><h2 id="margin">Guardian margin review</h2><p>Enter the total revenue and variable costs for an actual proposed deal. Review only — this does not execute or save an order.</p></div><form onSubmit={evaluate}><fieldset disabled={working}><div className={styles.fields}>{fields.map(([key,label])=><label key={key}>{label}<input inputMode="decimal" required placeholder="0.00" value={values[key]} onChange={e=>{setValues(v=>({...v,[key]:e.target.value}));setResult(null)}}/></label>)}</div><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setResult(null)}}/> I have accounted for and checked every variable cost category.</label><button type="submit" disabled={working}>{working?'Reviewing…':'Review opportunity'}</button></fieldset></form>
-  <div aria-live="polite">{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
+  <section aria-labelledby="crew"><h2 id="crew">Operations Manager</h2><article className={styles.card}><span className={styles.roleStatus}>Foundation built</span><h3>Central work coordination</h3><p>Review tasks are owner-scoped, and a bounded analysis worker exists for supplier and profitability jobs. The command center does not confirm autonomous scheduling or external actions.</p></article><OperationsReview/><AnalysisQueue/><h2>Specialist agent team</h2><div className={styles.grid}>{COMMERCE_AGENTS.map(agent=><article key={agent.id} className={styles.card}><span className={styles.roleStatus} data-state={agent.state}>{status[agent.state]}</span><h3>{agent.name}</h3><p>{agent.purpose}</p></article>)}</div></section></div>
+  <div className={styles.panel} hidden={section!=='profit'}><section aria-labelledby="margin" className={styles.review}><div><h2 id="margin">Guardian margin review</h2><p>Enter the total revenue and variable costs for an actual proposed deal. Review only — this does not execute or save an order.</p></div><form onSubmit={evaluate}><fieldset disabled={working}><div className={styles.fields}>{fields.map(([key,label])=><label key={key}>{label}<input inputMode="decimal" required placeholder="0.00" value={values[key]} onChange={e=>{setValues(v=>({...v,[key]:e.target.value}));setConfirmed(false);setQueued('');setResult(null)}}/></label>)}</div><label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setQueued('');setResult(null)}}/> I have accounted for and checked every variable cost category.</label><button type="submit" disabled={working}>{working?'Reviewing…':'Review opportunity'}</button><button type="submit" value="queue" disabled={working}>Queue analysis for agent</button></fieldset></form>
+  <div aria-live="polite">{queued&&<p>{queued}</p>}{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
   <div className={styles.panel} hidden={section!=='suppliers'}><SupplierCompare/></div>
   <div className={styles.panel} hidden={section!=='activity'}><ActivityHistory/></div>
  </main>

@@ -26,11 +26,16 @@ export async function listCompletedRuns(query:ActivityQuery,ownerId:string):Prom
 }
 export function activityConnection(env:Record<string,string|undefined>):string|null{
  // No default connection or production fallback; dedicated preview host must be explicitly pinned.
- if(env.VERCEL_ENV!=='preview'||env.NEST_MIND_ACTIVITY_ENABLED!=='true'||!env.NEST_MIND_ACTIVITY_DATABASE_URL||!env.NEST_MIND_ACTIVITY_EXPECTED_HOST||!env.DATABASE_URL)return null;
+ if(env.VERCEL_ENV!=='preview'||env.NEST_MIND_ACTIVITY_ENABLED!=='true'||!env.NEST_MIND_ACTIVITY_DATABASE_URL||!env.NEST_MIND_ACTIVITY_EXPECTED_HOST)return null;
  try {
-  const u=new URL(env.NEST_MIND_ACTIVITY_DATABASE_URL),primary=new URL(env.DATABASE_URL);
+  const u=new URL(env.NEST_MIND_ACTIVITY_DATABASE_URL);
+  // The isolated-only pilot must not require a live storefront database credential.
+  const isolatedOnly=env.NEST_MIND_ISOLATED_ONLY==='true';
+  if(isolatedOnly&&(env.VERCEL_GIT_COMMIT_REF!=='nest-mind-commerce-pilot'||env.DATABASE_URL))return null;
+  if(!env.DATABASE_URL&&!isolatedOnly)return null;
+  const primary=env.DATABASE_URL?new URL(env.DATABASE_URL):null;
   const host=(value:string)=>value.toLowerCase().replace('-pooler.','.');
-  if(!['postgres:','postgresql:'].includes(u.protocol)||!u.hostname.endsWith('.neon.tech')||u.hostname!==env.NEST_MIND_ACTIVITY_EXPECTED_HOST||host(u.hostname)===host(primary.hostname))return null;
+  if(!['postgres:','postgresql:'].includes(u.protocol)||!u.hostname.endsWith('.neon.tech')||u.hostname!==env.NEST_MIND_ACTIVITY_EXPECTED_HOST||(primary&&host(u.hostname)===host(primary.hostname)))return null;
   u.searchParams.set('sslmode','verify-full');
   return u.toString();
  }catch{return null}
