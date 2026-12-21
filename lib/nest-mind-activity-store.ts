@@ -3,7 +3,7 @@ import {Pool} from 'pg';
 import {attachDatabasePool} from '@vercel/functions';
 import {activityConnection,writeCompletedRun,listCompletedRuns,type ActivityQuery,type ActivitySummary,type AuditStatus} from './nest-mind-activity';
 let pool:Pool|undefined;
-function activityQuery():ActivityQuery|null{
+export function activityQuery():ActivityQuery|null{
  const connectionString=activityConnection(process.env);
  if(!connectionString)return null;
  if(!pool){pool=new Pool({connectionString,max:2,connectionTimeoutMillis:4000,idleTimeoutMillis:10000,statement_timeout:4000});attachDatabasePool(pool)}
