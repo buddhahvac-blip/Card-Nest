@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewSupplierQuote} from '../lib/nest-mind-supplier-runner';
+const now='2026-12-20T12:00:00.000Z';
+const e={supplierId:'SUP_1',identityVerified:true,quoteVerified:true,minimumUnits:10,availableCapitalCents:60000,margin:{saleCents:10000,landedCostCents:6000,feeCents:1000,shippingCents:500,otherVariableCents:500,verified:true,observedAt:now}};
+test('qualified quote remains nonbinding',()=>{const r=reviewSupplierQuote(e,now,false);assert.equal(r.status,'reviewed');if('qualified' in r){assert.equal(r.qualified,true);assert.equal(r.minimumCommitmentCents,60000)}else assert.fail('Expected review');assert.equal(r.canPurchase,false);assert.equal(r.canSend,false)});
+test('zero capital blocks qualification',()=>{const r=reviewSupplierQuote({...e,availableCapitalCents:0},now,false);assert.equal('qualified' in r&&r.qualified,false)});
+test('unverified supplier blocked',()=>assert.equal(reviewSupplierQuote({...e,identityVerified:false},now,false).status,'needs-evidence'));
+test('unverified quote blocked',()=>assert.equal(reviewSupplierQuote({...e,quoteVerified:false},now,false).status,'needs-evidence'));
+test('below margin target blocked',()=>{const r=reviewSupplierQuote({...e,margin:{...e.margin,feeCents:1001}},now,false);assert.equal('qualified' in r&&r.qualified,false)});
+test('pause honored',()=>assert.equal(reviewSupplierQuote(e,now,true).status,'paused'));
+test('invalid quantity rejected',()=>assert.throws(()=>reviewSupplierQuote({...e,minimumUnits:0},now,false)));
