@@ -6,6 +6,10 @@
     {
       "path": "/api/internal/game-integrity",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/internal/nest-mind-readiness",
+      "schedule": "15 12 * * *"
     }
   ]
 }
