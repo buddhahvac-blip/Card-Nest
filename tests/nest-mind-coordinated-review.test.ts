@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {coordinatedReview} from '../lib/nest-mind-coordinated-review';
+const now='2026-12-20T12:00:00Z';
+const supplier={supplierId:'sample_supplier',identityVerified:true,quoteVerified:true,minimumUnits:10,availableCapitalCents:60000,margin:{saleCents:10000,landedCostCents:6000,feeCents:1000,shippingCents:500,otherVariableCents:500,verified:true,observedAt:now}};
+const lead={leadId:'sample_lead',sourceVerified:true,contactPermitted:true,relevant:true,observedAt:now};
+const input={supplier,leads:[lead]};
+test('sample supplier-to-customer opportunity at 20 percent margin',()=>{const r=coordinatedReview(input,now,false);assert.equal(r.status,'owner-review');if(r.status!=='owner-review')throw Error('unexpected status');assert.equal(r.recommendation,'review-opportunity');assert.equal(r.profitability.status,'reviewed');if(r.profitability.status==='reviewed')assert.equal(r.profitability.marginBps,2000);assert.equal(r.canSpend,false);assert.equal(r.canSend,false);assert.equal(r.canExecute,false)});
+test('insufficient capital holds opportunity',()=>{const r=coordinatedReview({...input,supplier:{...supplier,availableCapitalCents:0}},now,false);assert.equal(r.status==='owner-review'&&r.recommendation,'hold-for-review')});
+test('missing contact permission holds opportunity',()=>{const r=coordinatedReview({...input,leads:[{...lead,contactPermitted:false}]},now,false);assert.equal(r.status==='owner-review'&&r.recommendation,'hold-for-review')});
+test('emergency stop prevents review',()=>assert.equal(coordinatedReview(input,now,true).status,'paused'));
+test('duplicate leads rejected',()=>assert.throws(()=>coordinatedReview({...input,leads:[lead,lead]},now,false)));
