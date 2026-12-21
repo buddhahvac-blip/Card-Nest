@@ -1,7 +1,7 @@
 import {randomUUID,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {studioOwner} from '@/lib/studio-auth';
-import {strictBody,rateLimit,json,failure} from '@/lib/http';
+import {strictBody,json,failure} from '@/lib/http';
 import {activityQuery} from '@/lib/nest-mind-activity-store';
 import {marginSummary,supplierSummary,type ActivityQuery} from '@/lib/nest-mind-activity';
 import {reviewCommerceQuote,MAX_MONEY_CENTS} from '@/lib/nest-mind-commerce';
@@ -56,13 +56,15 @@ export async function POST(req:Request){
  try{
   const owner=await studioOwner();if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
   const query=activityQuery();if(!query)return json({error:'Isolated preview storage disabled.'},503);
-  await rateLimit('nest-mind-execution:'+owner.userId,10);
   const data=await strictBody(req,input,16384);
   if(data.action==='run')return json(await runBatch(query,owner.userId));
   // Validate semantic input before storing it. Incomplete evidence is allowed but cannot qualify for a recommendation.
   evaluate(data.job);
   const id=randomUUID();
-  await query(`INSERT INTO nest_mind_pilot.execution_jobs(owner_id,request_id,workflow,payload) VALUES($1,$2,$3,$4::jsonb)`,[owner.userId,id,data.job.workflow,JSON.stringify(data.job)]);
+  const queued=await query(`WITH enabled AS (SELECT owner_id FROM nest_mind_pilot.controls WHERE owner_id=$1 AND paused=false FOR UPDATE)
+   INSERT INTO nest_mind_pilot.execution_jobs(owner_id,request_id,workflow,payload)
+   SELECT owner_id,$2,$3,$4::jsonb FROM enabled WHERE (SELECT count(*) FROM nest_mind_pilot.execution_jobs WHERE owner_id=$1 AND status='pending')<100 RETURNING request_id`,[owner.userId,id,data.job.workflow,JSON.stringify(data.job)]);
+  if(!queued.rows.length)return json({error:'Execution paused or queue full.'},409);
   return json({requestId:id,status:'pending',canSpend:false,canSend:false},202);
  }catch(error){return failure(error)}
 }
