@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewCustomerLead} from '../lib/nest-mind-customer-runner';
+const now='2026-12-20T12:00:00Z';
+const e={leadId:'lead_1',sourceVerified:true,contactPermitted:true,relevant:true,observedAt:now};
+test('qualified lead is draft only',()=>{const r=reviewCustomerLead(e,now,false);assert.equal(r.status,'draft-for-owner-review');assert.equal(r.canSend,false);assert.equal(r.canSpend,false)});
+test('no permission skips lead',()=>assert.equal(reviewCustomerLead({...e,contactPermitted:false},now,false).status,'skip'));
+test('irrelevant lead skipped',()=>assert.equal(reviewCustomerLead({...e,relevant:false},now,false).status,'skip'));
+test('unverified source blocked',()=>assert.equal(reviewCustomerLead({...e,sourceVerified:false},now,false).status,'needs-evidence'));
+test('stale source blocked',()=>assert.equal(reviewCustomerLead({...e,observedAt:'2026-12-18T12:00:00Z'},now,false).status,'needs-evidence'));
+test('pause honored',()=>assert.equal(reviewCustomerLead(e,now,true).status,'paused'));
+test('invalid lead identifier rejected',()=>assert.throws(()=>reviewCustomerLead({...e,leadId:'person@example.com'},now,false)));
