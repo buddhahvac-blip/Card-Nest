@@ -1,50 +1,43 @@
 'use client';
-import {useState,type FormEvent} from 'react';
-import {WORK_TYPES,planOperations,type WorkKind,type WorkSignal} from '@/lib/nest-mind-operations';
-import {COMMERCE_AGENTS} from '@/lib/nest-mind-commerce';
+import {useEffect,useState,type FormEvent} from 'react';
+import {WORK_TYPES,type WorkKind} from '@/lib/nest-mind-operations';
 import styles from './pilot.module.css';
-
-const kinds=Object.keys(WORK_TYPES) as WorkKind[];
-const priorityLabels=['Urgent','High','Normal','Routine'];
-const agentLabel=(id:string)=>COMMERCE_AGENTS.find(agent=>agent.id===id)?.name??id;
-
+type Task={task_id:string;kind:WorkKind;subject_id:string;status:string};
+const endpoint='/api/admin/nest-mind-commerce/tasks';
 export default function OperationsReview(){
- const [signals,setSignals]=useState<WorkSignal[]>([]);
- const [now,setNow]=useState(()=>new Date().toISOString());
+ const [tasks,setTasks]=useState<Task[]>([]);
+ const [paused,setPaused]=useState(true);
+ const [connected,setConnected]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
  const [kind,setKind]=useState<WorkKind>('supplier-quote');
  const [ref,setRef]=useState('');
  const [verified,setVerified]=useState(false);
- const [paused,setPaused]=useState(false);
- const [error,setError]=useState('');
- const plan=planOperations(signals,{now,paused});
- function addTask(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();setError('');
-  try{
-   const time=new Date().toISOString();
-   const next=[...signals,{kind,subjectId:ref.trim(),observedAt:time,sourceVerified:verified}];
-   planOperations(next,{now:time,paused});
-   setNow(time);setSignals(next);setRef('');setVerified(false);
-  }catch{setError('Use a short non-personal reference with only letters, numbers, hyphens or underscores. This review accepts up to 200 entries per session.')}
+ async function refresh(){
+  const response=await fetch(endpoint,{cache:'no-store'});
+  if(!response.ok)throw new Error('Persistent queue unavailable.');
+  const data=await response.json();setTasks(data.tasks);setPaused(data.paused);setConnected(true);
  }
- return <section className={styles.review} aria-labelledby="operation-review">
-  <h2 id="operation-review">Operations review queue</h2>
-  <p>Enter a confirmed business issue or opportunity. Nest Mind organizes the work by urgency and specialist, without performing the task.</p>
-  <p><strong>Session only:</strong> this manual review is not saved to a database. The automated source feeds and job runner are disconnected.</p>
-  <form onSubmit={addTask}><fieldset><div className={styles.fields}>
-   <label>Work type<select value={kind} onChange={e=>setKind(e.target.value as WorkKind)}>{kinds.map(k=><option key={k} value={k}>{WORK_TYPES[k].label}</option>)}</select></label>
-   <label>Internal reference (no customer details)<input required maxLength={100} pattern="[A-Za-z0-9_\\-]+" placeholder="e.g. QUOTE_01" value={ref} onChange={e=>setRef(e.target.value)}/></label>
-  </div><label className={styles.check}><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>I checked the underlying evidence myself.</label>
-  <button type="submit" disabled={signals.length>=200}>Add to review queue</button></fieldset></form>
-  {error&&<p className={styles.error} role="alert">{error}</p>}
-  <div aria-live="polite">
-   <div className={styles.summaryGrid}>
-    <article className={styles.card}><p>Unique review items</p><strong className={styles.largeMetric}>{plan.uniqueCount}</strong><p>{plan.duplicateCount} duplicates consolidated.</p></article>
-    <article className={styles.card}><p>Queue status</p><strong>{paused?'Paused':'Manual review'}</strong><p>{plan.deferredCount} deferred.</p></article>
-   </div>
-   <button type="button" onClick={()=>setPaused(p=>!p)}>{paused?'Resume review plan':'Pause review plan'}</button>
-   {plan.items.length===0?<p>{paused?'Review plan paused. No task is running.':'No work items to review yet.'}</p>:<div className={styles.grid}>{plan.items.map(item=><article key={item.kind+':'+item.subjectId} className={styles.card}><span className={styles.roleStatus}>{priorityLabels[item.priority]}</span><h3>{item.label}</h3><p>Reference: {item.subjectId}</p><p>Assigned to: {agentLabel(item.agent)}</p><p><strong>{item.status==='needs-evidence'?'Evidence needed':'Ready for owner review'}</strong></p></article>)}</div>}
-  </div>
-  {signals.length>0&&<button type="button" onClick={()=>{setSignals([]);setError('')}}>Clear session review plan</button>}
-  <p>Guardian: no purchases, messages, price changes, or order updates can be executed here.</p>
+ useEffect(()=>{void refresh().catch(()=>setError('Persistent queue unavailable. No work is running.'));},[]);
+ async function mutate(body:object){
+  setBusy(true);setError('');
+  try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!response.ok)throw new Error('Unable to save queue change.');
+   await refresh();return true;
+  }catch{setError('Unable to confirm queue change. Refresh before retrying.');setConnected(false);return false}
+  finally{setBusy(false)}
+ }
+ async function add(event:FormEvent<HTMLFormElement>){event.preventDefault();if(await mutate({action:'add',kind,subjectId:ref.trim(),sourceVerified:verified})){setRef('');setVerified(false)}}
+ return <section className={styles.review}><h2>Persistent operations review</h2>
+ <p>{connected?'Connected to isolated task storage.':'Task storage not confirmed.'} Review only; automated execution is not enabled.</p>
+ {error&&<p role="alert">{error}</p>}
+ <button type="button" disabled={busy} onClick={()=>{setBusy(true);setError('');void refresh().catch(()=>{setConnected(false);setError('Queue unavailable.')}).finally(()=>setBusy(false))}}>Refresh queue</button>
+ <form onSubmit={add}><fieldset disabled={!connected||busy}><div className={styles.fields}>
+ <label>Work type<select value={kind} onChange={e=>setKind(e.target.value as WorkKind)}>{(Object.keys(WORK_TYPES) as WorkKind[]).map(k=><option key={k} value={k}>{WORK_TYPES[k].label}</option>)}</select></label>
+ <label>Opaque internal reference<input required maxLength={100} value={ref} onChange={e=>setRef(e.target.value)}/></label></div>
+ <label><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>Evidence checked by owner</label><button type="submit">Save review task</button></fieldset></form>
+ <button type="button" disabled={!connected||busy} onClick={()=>void mutate({action:'pause',paused:!paused})}>{paused?'Resume review queue':'Pause review queue'}</button>
+ <p>{paused?'Paused':'Review enabled'} · {tasks.length} loaded tasks</p>
+ <div className={styles.grid}>{tasks.map(t=><article key={t.task_id} className={styles.card}><h3>{WORK_TYPES[t.kind]?.label??t.kind}</h3><p>{t.subject_id}</p><p>{t.status}</p></article>)}</div>
  </section>
 }
