@@ -14,9 +14,9 @@ export async function GET(request: Request) {
   try {
     if (new URL(connectionString).hostname !== host) return Response.json({status:'host-mismatch'}, {status:503});
     pool = new Pool({connectionString, max:1, connectionTimeoutMillis:5000, statement_timeout:5000});
-    const result = await pool.query("SELECT (SELECT count(*)::int FROM nest_mind_pilot.catalog_reference) AS catalog_count, (SELECT count(*)::int FROM nest_mind_pilot.market_observations WHERE observed_at >= now() - interval '24 hours') AS fresh_market_count, (SELECT count(*)::int FROM nest_mind_pilot.tasks) AS task_count");
+    const result = await pool.query("SELECT (SELECT count(*)::int FROM nest_mind_pilot.catalog_reference) AS catalog_count, (SELECT count(*)::int FROM nest_mind_pilot.market_observations WHERE observed_at >= now() - interval '24 hours') AS fresh_market_count, (SELECT count(*)::int FROM nest_mind_pilot.tasks) AS task_count, (SELECT count(*)::int FROM nest_mind_pilot.supplier_opportunities) AS supplier_evidence_count, (SELECT COALESCE(sum(proposed_units),0)::int FROM nest_mind_pilot.planned_allocations WHERE custody_status='unconfirmed') AS planned_units_unconfirmed, (SELECT count(*)::int FROM nest_mind_pilot.feed_status WHERE status <> 'observed') AS feed_gaps");
     const counts = result.rows[0];
-    return Response.json({status:'readiness-checked', ...counts, marketReady:counts.fresh_market_count>0, canSpend:false, canSend:false});
+    return Response.json({status:'readiness-checked', ...counts, marketReady:counts.fresh_market_count>0, supplierEvidenceReady:counts.supplier_evidence_count>0, inventoryReady:false, salesReady:false, canSpend:false, canSend:false});
   } catch {
     return Response.json({status:'database-unavailable'}, {status:503});
   } finally { await pool?.end(); }
