@@ -1,0 +1,29 @@
+import {studioOwner} from '@/lib/studio-auth';
+import {json,failure,strictBody,rateLimit} from '@/lib/http';
+import {activityQuery} from '@/lib/nest-mind-activity-store';
+import {saveReviewTask,loadReviewTasks,setReviewPaused,isReviewPaused} from '@/lib/nest-mind-task-store';
+import {WORK_TYPES,type WorkKind} from '@/lib/nest-mind-operations';
+import {z} from 'zod';
+export const dynamic='force-dynamic';
+const inputSchema=z.discriminatedUnion('action',[
+ z.strictObject({action:z.literal('add'),kind:z.string().refine(k=>Object.hasOwn(WORK_TYPES,k)),subjectId:z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),sourceVerified:z.boolean()}),
+ z.strictObject({action:z.literal('pause'),paused:z.boolean()})
+]);
+export async function GET(){
+ try{
+ const owner=await studioOwner();if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
+ const query=activityQuery();if(!query)return json({error:'Pilot storage disabled.'},503);
+ return json({tasks:await loadReviewTasks(query,owner.userId),paused:await isReviewPaused(query,owner.userId)});
+ }catch(error){return failure(error)}
+}
+export async function POST(req:Request){
+ try{
+ const owner=await studioOwner();if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
+ const input=await strictBody(req,inputSchema,2048);
+ await rateLimit('nest-mind-tasks:'+owner.userId,20);
+ const query=activityQuery();if(!query)return json({error:'Pilot storage disabled.'},503);
+ if(input.action==='pause'){await setReviewPaused(query,owner.userId,input.paused);return json({paused:input.paused});}
+ const now=new Date().toISOString();
+ return json(await saveReviewTask(query,owner.userId,{kind:input.kind as WorkKind,subjectId:input.subjectId,sourceVerified:input.sourceVerified,observedAt:now},now));
+ }catch(error){return failure(error)}
+}
