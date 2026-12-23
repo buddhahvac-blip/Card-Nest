@@ -1,4 +1,5 @@
--- Isolated recommendation-only pilot. Historical opportunities remain historical; current verified deal inputs are separate. Capital defaults to zero; no purchasing or external actions.\nCREATE TABLE nest_mind_pilot.commerce_capital_policy (singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), available_cents bigint NOT NULL DEFAULT 0 CHECK(available_cents BETWEEN 0 AND 100000000), policy_verified boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now());
+-- Isolated recommendation-only pilot. Historical opportunities remain historical; current verified deal inputs are separate. Capital defaults to zero; no purchasing or external actions.
+CREATE TABLE nest_mind_pilot.commerce_capital_policy (singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), available_cents bigint NOT NULL DEFAULT 0 CHECK(available_cents BETWEEN 0 AND 100000000), policy_verified boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now());
 
 INSERT INTO nest_mind_pilot.commerce_capital_policy(singleton,available_cents,policy_verified) VALUES (true,0,false);
 
