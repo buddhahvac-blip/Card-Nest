@@ -1,5 +1,6 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import type {reasoningReadiness} from '@/lib/nest-mind-reasoning';
 import type {EvidenceReview} from '@/lib/nest-mind-evidence-review';
 import {recommendStrategies} from '@/lib/meridian-recommendations';
 import {creativeReview} from '@/lib/meridian-creative';
@@ -11,6 +12,17 @@ export default function EvidenceReviewPanel(){
  const [review,setReview]=useState<EvidenceReview|null>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [readiness,setReadiness]=useState<(ReturnType<typeof reasoningReadiness>&{queueState:'paused'|'review-enabled'|'unavailable'})|null>(null);
+ const [readinessChecked,setReadinessChecked]=useState(false);
+ const [readinessVersion,setReadinessVersion]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  fetch('/api/admin/nest-mind-commerce/reasoning',{cache:'no-store'}).then(async response=>{
+   if(!response.ok)throw Error('Readiness unavailable');
+   const data=await response.json();if(active)setReadiness(data);
+  }).catch(()=>{if(active)setReadiness(null)}).finally(()=>{if(active)setReadinessChecked(true)});
+  return ()=>{active=false};
+ },[readinessVersion]);
  const [reasoning,setReasoning]=useState<{status:string;model:string|null;priorities:{id:string;label:string}[];reason?:string}|null>(null);
  async function runReasoning(){
   setBusy(true);setReasoning(null);setError('');
@@ -29,7 +41,16 @@ export default function EvidenceReviewPanel(){
   <h2 id="evidence-review">Agent evidence review</h2>
   <p>Read the latest isolated business references and identify evidence gaps. This does not fetch new market data, execute a queue, change prices or send messages.</p>
   <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?'Reviewing evidence…':'Run evidence review'}</button>
-  <button type="button" disabled={busy} onClick={()=>void runReasoning()}>Test agent reasoning</button>
+  <article className={styles.card}><h3>AI reasoning trial</h3>
+   {!readinessChecked?<p>Checking trial configuration…</p>:!readiness?<p>Trial configuration could not be confirmed. No model call was made.</p>:<>
+    <p>{readiness.configured?'Preview configuration complete; live provider response not verified.':'AI trial not enabled. Rules-based priorities remain available when review is enabled.'}</p>
+    {readiness.blockers.length>0&&<ul>{readiness.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul>}
+    <p>Review queue: {readiness.queueState==='review-enabled'?'enabled':readiness.queueState==='paused'?'paused':'connection unavailable'}.</p>
+    <p>Trial configuration does not authorize purchases, messages or storefront changes.</p>
+   </>}
+   <button type="button" disabled={!readinessChecked||busy} onClick={()=>{setReadinessChecked(false);setReadiness(null);setReadinessVersion(v=>v+1)}}>Recheck trial readiness</button>
+   <button type="button" disabled={busy||readiness?.queueState!=='review-enabled'} onClick={()=>void runReasoning()}>{readiness?.configured?'Test agent reasoning':'Review priorities (rules-based)'}</button>
+  </article>
   <div aria-live="polite">
    {reasoning&&<article className={styles.card}><h3>Operations priorities</h3><p>{reasoning.status==='ai-prioritized'?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p><ol>{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p>Review only. No business action authorized.</p></article>}
    {error&&<p role="alert" className={styles.error}>{error}</p>}

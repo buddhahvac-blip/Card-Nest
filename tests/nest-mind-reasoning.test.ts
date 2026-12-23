@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {prioritizeEvidence,reasoningConfigured,REASONING_MODEL} from '../lib/nest-mind-reasoning';
+import {prioritizeEvidence,reasoningConfigured,reasoningReadiness,REASONING_MODEL} from '../lib/nest-mind-reasoning';
 const data={catalogCount:62,freshMarketSkuCount:4,supplierCount:8,unconfirmedUnits:73,missingFeeds:2};
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'nest-mind-commerce-pilot',NEST_MIND_ISOLATED_ONLY:'true',NEST_MIND_REASONING_ENABLED:'true',NEST_MIND_REASONING_BUDGET_CONFIRMED:'true',NEST_MIND_REASONING_API_KEY:'mock-key'};
 const valid=['verify-supplier','verify-stock','refresh-market','verify-sales','verify-feeds'];
@@ -34,4 +34,16 @@ test('invented, incomplete, duplicate and privileged outputs all fall back',asyn
 test('provider failure and impossible counts fail safely',async()=>{
  assert.equal((await prioritizeEvidence(data,env,async()=>new Response('',{status:429}))).status,'deterministic-only');
  await assert.rejects(()=>prioritizeEvidence({...data,freshMarketSkuCount:100},env),RangeError);
+});
+
+test('readiness reports every missing gate without secrets or execution permissions',()=>{
+ const state=reasoningReadiness({...env,NEST_MIND_REASONING_ENABLED:'false',NEST_MIND_REASONING_BUDGET_CONFIRMED:'false'});
+ assert.equal(state.configured,false);
+ assert.deepEqual(state.blockers,['Provider spending limit has not been confirmed.','AI trial is disabled.']);
+ assert.equal(state.canSpend,false);assert.equal(state.canSend,false);assert.equal(state.canExecute,false);
+ assert.equal(JSON.stringify(state).includes('mock-key'),false);
+ const allowed=reasoningReadiness(env);
+ assert.equal(allowed.configured,true);assert.deepEqual(allowed.blockers,[]);
+ assert.equal(reasoningReadiness({...env,VERCEL_GIT_COMMIT_REF:'main'}).configured,false);
+ assert.equal(reasoningReadiness({...env,NEST_MIND_REASONING_API_KEY:''}).configured,false);
 });

@@ -12,11 +12,16 @@ const ACTIONS={
 type Action=keyof typeof ACTIONS;
 export type ReasoningSnapshot={catalogCount:number;freshMarketSkuCount:number;supplierCount:number;unconfirmedUnits:number;missingFeeds:number};
 type Environment=Record<string,string|undefined>;
-export function reasoningConfigured(env:Environment){
- return env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='nest-mind-commerce-pilot'&&env.NEST_MIND_ISOLATED_ONLY==='true'&&
- env.NEST_MIND_REASONING_ENABLED==='true'&&env.NEST_MIND_REASONING_BUDGET_CONFIRMED==='true'&&
- !!env.NEST_MIND_REASONING_API_KEY;
+/** Configuration only; does not contact the model, reserve quota or expose secrets. */
+export function reasoningReadiness(env:Environment){
+ const blockers:string[]=[];
+ if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='nest-mind-commerce-pilot'||env.NEST_MIND_ISOLATED_ONLY!=='true')blockers.push('Isolated preview required.');
+ if(env.NEST_MIND_REASONING_BUDGET_CONFIRMED!=='true')blockers.push('Provider spending limit has not been confirmed.');
+ if(env.NEST_MIND_REASONING_ENABLED!=='true')blockers.push('AI trial is disabled.');
+ if(!env.NEST_MIND_REASONING_API_KEY)blockers.push('Dedicated preview credential is missing.');
+ return {configured:blockers.length===0,blockers,model:REASONING_MODEL,...SAFE};
 }
+export function reasoningConfigured(env:Environment){return reasoningReadiness(env).configured}
 function evidence(input:ReasoningSnapshot):ReasoningSnapshot{
  const data={catalogCount:input.catalogCount,freshMarketSkuCount:input.freshMarketSkuCount,supplierCount:input.supplierCount,unconfirmedUnits:input.unconfirmedUnits,missingFeeds:input.missingFeeds};
  if(Object.values(data).some(v=>!Number.isSafeInteger(v)||v<0||v>1_000_000_000)||data.freshMarketSkuCount>data.catalogCount)throw new RangeError('Invalid evidence counts');

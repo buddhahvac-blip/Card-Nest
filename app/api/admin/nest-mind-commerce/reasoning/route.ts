@@ -6,10 +6,21 @@ import {runEvidenceReview} from '@/lib/nest-mind-evidence-review';
 import {allowPilotReview} from '@/lib/nest-mind-rate-limit';
 import {isReviewPaused} from '@/lib/nest-mind-task-store';
 import {randomUUID} from 'node:crypto';
-import {prioritizeEvidence,reasoningConfigured} from '@/lib/nest-mind-reasoning';
+import {prioritizeEvidence,reasoningConfigured,reasoningReadiness} from '@/lib/nest-mind-reasoning';
 import {reserveReasoningAttempt,finishReasoningAttempt} from '@/lib/nest-mind-reasoning-admission';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
+
+// Readiness is owner-only. Never reserve an attempt or call the model on GET.
+export async function GET(){
+ try{
+  const owner=await studioOwner();
+  if(!owner||!owner.verified)return json({error:'Verified owner access required.'},403);
+  const query=activityQuery();
+  const queueState=query?(await isReviewPaused(query,owner.userId)?'paused':'review-enabled'):'unavailable';
+  return json({...reasoningReadiness(process.env),queueState});
+ }catch(error){return failure(error)}
+}
 
 export async function POST(req:Request){
  try{
