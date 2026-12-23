@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import type {EvidenceReview} from '@/lib/nest-mind-evidence-review';
+import {recommendStrategies} from '@/lib/meridian-recommendations';
 import styles from './pilot.module.css';
 
 const money=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
@@ -39,7 +40,7 @@ export default function EvidenceReviewPanel(){
      <article className={styles.card}><h3>Inventory & Catalog</h3><strong className={styles.largeMetric}>{review.unconfirmedUnits}</strong><p>Planned units with unconfirmed custody; not stock available for sale.</p></article>
      <article className={styles.card}><h3>Profitability</h3><strong className={styles.largeMetric}>Hold</strong><p>Verify landed Hawaii costs, fees, shipping and achievable revenue before applying the 20% margin gate.</p></article>
     </div>
-    <h3>Market comparisons</h3>
+    <h3>Meridian Strategist</h3><p>Evidence-driven opportunities for profit and creative customer experiences. All are research-only until costs, demand, brand fit and risk are verified.</p><div className={styles.grid}>{recommendStrategies(review).map(item=><article className={styles.card} key={item.id}><span className={styles.roleStatus}>Research required</span><h3>{item.title}</h3><p>{item.evidence}</p><p>{item.next}</p><p>Projected profit: unavailable. Execution not authorized.</p></article>)}</div><h3>Market comparisons</h3>
     <p>Catalog minus national index, before Hawaii shipping or local market adjustments. A difference is not a price-change instruction.</p>
     {review.market.length===0&&<p>No usable market index references.</p>}
     <div className={styles.grid}>{review.market.map(item=><article className={styles.card} key={item.sku}>
