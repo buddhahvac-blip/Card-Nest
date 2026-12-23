@@ -1,5 +1,5 @@
 # Nest Mind conversational Operations Director
-The founder interacts with one conversational manager, not individual agent consoles. The manager explains evidence, uncertainty, options, costs, and next actions in plain language. It must distinguish completed work from proposed work.
+The founder interacts with Meridian, the central conversational manager, not individual agent consoles. The manager explains evidence, uncertainty, options, costs, and next actions in plain language. It must distinguish completed work from proposed work.
 
 ## Interface
 Owner-only chat in existing dashboard; mobile-first. Text first, optional speech recognition and speech synthesis with explicit microphone consent and a text fallback. Conversation history is owner-scoped and subject to retention controls. Never place credentials or raw customer records in model context unnecessarily.
