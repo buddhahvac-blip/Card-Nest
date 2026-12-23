@@ -1,10 +1,12 @@
 import 'server-only';
 import {createNeonAuth} from '@neondatabase/auth/next/server';
+import {isIsolatedPilotAuth} from '../nest-mind-auth-policy';
 
 const productionAuthBaseUrl='https://ep-proud-wildflower-b5rehm6t.neonauth.c-7.us-east-2.aws.neon.tech/neondb/auth';
 let instance:ReturnType<typeof createNeonAuth>;
 
 function baseUrl(){
+ if(process.env.NEST_MIND_ISOLATED_ONLY==='true'&&!isIsolatedPilotAuth(process.env))throw Error('Isolated owner accounts are not configured');
  return process.env.NEON_AUTH_BASE_URL||productionAuthBaseUrl
 }
 

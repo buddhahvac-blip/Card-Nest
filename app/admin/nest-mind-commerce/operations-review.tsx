@@ -37,6 +37,7 @@ export default function OperationsReview(){
  <label>Opaque internal reference<input required maxLength={100} value={ref} onChange={e=>setRef(e.target.value)}/></label></div>
  <label><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>Evidence checked by owner</label><button type="submit">Save review task</button></fieldset></form>
  <button type="button" disabled={!connected||busy} onClick={()=>void mutate({action:'pause',paused:!paused})}>{paused?'Resume review queue':'Pause review queue'}</button>
+ <button type="button" disabled={!connected||busy||paused} onClick={()=>void mutate({action:'generate'})}>Generate agent tasks from current evidence</button>
  <p>{paused?'Paused':'Review enabled'} · {tasks.length} loaded tasks</p>
  <div className={styles.grid}>{tasks.map(t=><article key={t.task_id} className={styles.card}><h3>{WORK_TYPES[t.kind]?.label??t.kind}</h3><p>{t.subject_id}</p><p>{t.status}</p></article>)}</div>
  </section>

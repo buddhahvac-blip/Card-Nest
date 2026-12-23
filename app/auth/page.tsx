@@ -12,6 +12,18 @@ export default function Auth(){
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
+ const [otp,setOtp]=useState('');
+ const [ownerVerify,setOwnerVerify]=useState(false);
+ async function verifyOwnerEmail(send:boolean){
+  if(!email){setError('Enter your NestRune owner email.');return}
+  if(!send&&!/^\d{6,8}$/.test(otp)){setError('Enter the email verification code.');return}
+  setBusy(true);setError('');setMessage('');
+  try{
+   if(send){const r=await client.emailOtp.sendVerificationOtp({email,type:'email-verification'});if(r.error){setError('Unable to send a verification code.');return}setOwnerVerify(true);setMessage('Check your email for the verification code.');return}
+   const r=await client.emailOtp.verifyEmail({email,otp});if(r.error){setError('Verification failed. Check the code or request a new one.');return}
+   setOtp('');setOwnerVerify(false);setMessage('Email verified. Sign in to continue.');
+  }catch{setError('Verification unavailable. Please retry.')}finally{setBusy(false)}
+ }
 
  function switchMode(next:'signin'|'signup'){
   setMode(next);setError('');setMessage('');
@@ -71,7 +83,7 @@ export default function Auth(){
    {error&&<p role="alert">{error}</p>}
    {message&&<p role="status">{message}</p>}
    <button className="gold" disabled={busy}>{busy?(mode==='signup'?'Creating account…':'Signing in…'):(mode==='signup'?'Create free beta account':'Sign in')}</button>
-   {mode==='signin'&&<button type="button" className="outline" disabled={busy} onClick={sendSetupLink}>Set or reset password by email</button>}
+   {mode==='signin'&&<><button type="button" className="outline" disabled={busy} onClick={sendSetupLink}>Set or reset password by email</button><button type="button" className="outline" disabled={busy} onClick={()=>void verifyOwnerEmail(true)}>Verify owner email</button>{ownerVerify&&<><label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={e=>setOtp(e.target.value)}/></label><button type="button" className="outline" disabled={busy} onClick={()=>void verifyOwnerEmail(false)}>Confirm code</button></>}</>}
   </form>
   <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
  </main>
