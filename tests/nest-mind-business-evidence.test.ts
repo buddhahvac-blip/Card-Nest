@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareBusinessEvidence,type BusinessSnapshot} from '../lib/nest-mind-business-evidence';
+const now='2026-12-20T12:00:00Z';
+const s:BusinessSnapshot={sku:'sample_1',inventoryUnits:10,saleCents:10000,landedCostCents:6000,feeCents:1000,shippingCents:500,otherVariableCents:500,observedAt:now,source:'verified-read-only',verified:true};
+test('fresh verified evidence is read-only',()=>{const r=prepareBusinessEvidence(s,now);assert.equal(r.margin.verified,true);assert.equal(r.canWrite,false);assert.equal(r.canSpend,false)});
+test('sample cannot become verified',()=>assert.equal(prepareBusinessEvidence({...s,source:'sample'},now).margin.verified,false));
+test('stale evidence rejected',()=>assert.equal(prepareBusinessEvidence({...s,observedAt:'2026-12-18T12:00:00Z'},now).margin.verified,false));
+test('future evidence rejected',()=>assert.equal(prepareBusinessEvidence({...s,observedAt:'2026-12-21T12:00:00Z'},now).margin.verified,false));
+test('unverified evidence rejected',()=>assert.equal(prepareBusinessEvidence({...s,verified:false},now).margin.verified,false));
+test('invalid inventory rejected',()=>assert.throws(()=>prepareBusinessEvidence({...s,inventoryUnits:-1},now)));
+test('invalid costs rejected',()=>assert.throws(()=>prepareBusinessEvidence({...s,landedCostCents:-1},now)));

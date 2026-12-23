@@ -1,0 +1,62 @@
+'use client';
+import {useState} from 'react';
+import type {EvidenceReview} from '@/lib/nest-mind-evidence-review';
+import styles from './pilot.module.css';
+
+const money=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+const dateLabel=(date:string)=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Honolulu'}).format(new Date(date))+' HST';
+export default function EvidenceReviewPanel(){
+ const [review,setReview]=useState<EvidenceReview|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [reasoning,setReasoning]=useState<{status:string;model:string|null;priorities:{id:string;label:string}[];reason?:string}|null>(null);
+ async function runReasoning(){
+  setBusy(true);setReasoning(null);setError('');
+  try{const response=await fetch('/api/admin/nest-mind-commerce/reasoning',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const result=await response.json();if(!response.ok)throw Error(result.error||'Reasoning unavailable');setReasoning(result)}catch(e){setError(e instanceof Error?e.message:'Reasoning unavailable')}finally{setBusy(false)}
+ }
+ async function refresh(){
+  setBusy(true);setReview(null);setError('');
+  try{
+   const response=await fetch('/api/admin/nest-mind-commerce/evidence',{cache:'no-store'});
+   if(!response.ok)throw new Error('Evidence review unavailable.');
+   setReview(await response.json() as EvidenceReview);
+  }catch{setError('Evidence review unavailable. No new findings were confirmed.')}
+  finally{setBusy(false)}
+ }
+ return <section className={styles.review} aria-labelledby="evidence-review">
+  <h2 id="evidence-review">Agent evidence review</h2>
+  <p>Read the latest isolated business references and identify evidence gaps. This does not fetch new market data, execute a queue, change prices or send messages.</p>
+  <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?'Reviewing evidence…':'Run evidence review'}</button>
+  <button type="button" disabled={busy} onClick={()=>void runReasoning()}>Test agent reasoning</button>
+  <div aria-live="polite">
+   {reasoning&&<article className={styles.card}><h3>Operations priorities</h3><p>{reasoning.status==='ai-prioritized'?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p><ol>{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p>Review only. No business action authorized.</p></article>}
+   {error&&<p role="alert" className={styles.error}>{error}</p>}
+   {review&&<>
+    <p>Reviewed {dateLabel(review.reviewedAt)}. Analysis only; no orders or actions executed.</p>
+    <div className={styles.summaryGrid}>
+     <article className={styles.card}><h3>Market Intelligence</h3><strong className={styles.largeMetric}>{review.freshMarketSkuCount} / {review.catalogCount}</strong><p>Exact catalog SKUs with fresh national index references; not local sold prices.</p></article>
+     <article className={styles.card}><h3>Supplier Acquisition</h3><strong className={styles.largeMetric}>{review.supplierCount}</strong><p>Imported records; none is qualified by this review.</p></article>
+     <article className={styles.card}><h3>Inventory & Catalog</h3><strong className={styles.largeMetric}>{review.unconfirmedUnits}</strong><p>Planned units with unconfirmed custody; not stock available for sale.</p></article>
+     <article className={styles.card}><h3>Profitability</h3><strong className={styles.largeMetric}>Hold</strong><p>Verify landed Hawaii costs, fees, shipping and achievable revenue before applying the 20% margin gate.</p></article>
+    </div>
+    <h3>Market comparisons</h3>
+    <p>Catalog minus national index, before Hawaii shipping or local market adjustments. A difference is not a price-change instruction.</p>
+    {review.market.length===0&&<p>No usable market index references.</p>}
+    <div className={styles.grid}>{review.market.map(item=><article className={styles.card} key={item.sku}>
+     <span className={styles.roleStatus}>{item.status==='reference-only'?'Reference only':item.status==='stale'?'Stale — refresh required':'Future timestamp — hold'}</span>
+     <h3>{item.product}</h3><p>{item.sku} · {item.availability}</p>
+     <p>Catalog: <strong>{money(item.catalogCents)}</strong> · National index: <strong>{money(item.indexCents)}</strong></p>
+     <p>Raw difference: {money(item.differenceCents)} · Shipping: {item.shippingCents===null?'unknown':money(item.shippingCents)}</p>
+     <p><a className={styles.backLink} href={item.sourceUrl} target="_blank" rel="noreferrer">View item source</a> · {item.sourceName}</p><p>Observed {dateLabel(item.observedAt)}</p>
+    </article>)}</div>
+    {review.rejectedMarketRows>0&&<p>{review.rejectedMarketRows} inconsistent or unsupported references excluded.</p>}
+    <h3>Procurement evidence</h3>
+    {review.suppliers.length===0?<p>No imported supplier references.</p>:<ul>{review.suppliers.map(item=><li key={item.kind+':'+item.status}>{item.kind} — {item.status}: {item.count}</li>)}</ul>}
+    <p>Request a current exact-SKU wholesale quote, quantity, availability, expiry and Hawaii freight before qualification.</p>
+    <h3>Operations Manager: data gaps</h3>
+    {review.feeds.length===0?<p>No feed-status records; data connections not confirmed.</p>:<ul>{review.feeds.map(feed=><li key={feed.key}>{feed.key}: {feed.fresh?'recent observation; verify scope':feed.status==='observed'?'stale or missing timestamp':feed.status}{feed.sourceAsOf?' · '+dateLabel(feed.sourceAsOf):''}</li>)}</ul>}
+    <p>Growth, fulfillment, retention and communications still need authorized, verified source integrations. No outreach or store writes.</p>
+   </>}
+  </div>
+ </section>
+}

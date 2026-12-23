@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runProfitabilityAgent} from '../lib/nest-mind-profitability-runner';
+const now='2026-12-20T12:00:00.000Z';
+const evidence={saleCents:10000,landedCostCents:6000,feeCents:1000,shippingCents:500,otherVariableCents:500,verified:true,observedAt:now};
+test('exact 20 percent margin passes',()=>{const r=runProfitabilityAgent(evidence,now,false);assert.equal(r.status,'reviewed');if(r.status==='reviewed'){assert.equal(r.marginBps,2000);assert.equal(r.meetsTarget,true)}assert.equal(r.canSpend,false)});
+test('below target is flagged',()=>{const r=runProfitabilityAgent({...evidence,feeCents:1001},now,false);assert.equal(r.status,'reviewed');if(r.status==='reviewed')assert.equal(r.meetsTarget,false)});
+test('negative contribution is flagged',()=>{const r=runProfitabilityAgent({...evidence,landedCostCents:11000},now,false);if(r.status==='reviewed'){assert.ok(r.contributionCents<0);assert.equal(r.meetsTarget,false)}else assert.fail('Expected reviewed')});
+test('unverified data blocked',()=>assert.equal(runProfitabilityAgent({...evidence,verified:false},now,false).status,'needs-evidence'));
+test('stale data blocked',()=>assert.equal(runProfitabilityAgent({...evidence,observedAt:'2026-12-18T12:00:00.000Z'},now,false).status,'needs-evidence'));
+test('future data blocked',()=>assert.equal(runProfitabilityAgent({...evidence,observedAt:'2026-12-21T12:00:00.000Z'},now,false).status,'needs-evidence'));
+test('pause prevents review',()=>assert.equal(runProfitabilityAgent(evidence,now,true).status,'paused'));
+test('invalid amounts rejected',()=>{for(const saleCents of [0,-1,NaN,1.5])assert.throws(()=>runProfitabilityAgent({...evidence,saleCents},now,false))});
