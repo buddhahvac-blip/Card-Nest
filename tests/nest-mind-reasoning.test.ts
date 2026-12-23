@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {prioritizeEvidence,reasoningConfigured,REASONING_MODEL} from '../lib/nest-mind-reasoning';
 const data={catalogCount:62,freshMarketSkuCount:4,supplierCount:8,unconfirmedUnits:73,missingFeeds:2};
-const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'nest-mind-commerce-pilot',NEST_MIND_ISOLATED_ONLY:'true',NEST_MIND_REASONING_ENABLED:'true',NEST_MIND_REASONING_BUDGET_CONFIRMED:'true',AI_GATEWAY_API_KEY:'mock-key'};
+const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'nest-mind-commerce-pilot',NEST_MIND_ISOLATED_ONLY:'true',NEST_MIND_REASONING_ENABLED:'true',NEST_MIND_REASONING_BUDGET_CONFIRMED:'true',NEST_MIND_REASONING_API_KEY:'mock-key'};
 const valid=['verify-supplier','verify-stock','refresh-market','verify-sales','verify-feeds'];
 const result=(value:unknown)=>new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]}));
 test('reasoning disabled, no verified budget and production all fail closed without provider calls',async()=>{
  const forbidden:typeof fetch=async()=>{assert.fail('Provider contacted')};
- for(const e of [{},{...env,NEST_MIND_REASONING_BUDGET_CONFIRMED:'false'},{...env,VERCEL_ENV:'production'},{...env,VERCEL_GIT_COMMIT_REF:'main'}]){
+ for(const e of [{},{...env,NEST_MIND_REASONING_BUDGET_CONFIRMED:'false'},{...env,VERCEL_ENV:'production'},{...env,VERCEL_GIT_COMMIT_REF:'main'},{...env,NEST_MIND_REASONING_API_KEY:'',VERCEL_OIDC_TOKEN:'other-project-token'}]){
   assert.equal(reasoningConfigured(e),false);
   assert.equal((await prioritizeEvidence(data,e,forbidden)).status,'deterministic-only');
  }

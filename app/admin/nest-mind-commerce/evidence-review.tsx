@@ -9,6 +9,11 @@ export default function EvidenceReviewPanel(){
  const [review,setReview]=useState<EvidenceReview|null>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [reasoning,setReasoning]=useState<{status:string;model:string|null;priorities:{id:string;label:string}[];reason?:string}|null>(null);
+ async function runReasoning(){
+  setBusy(true);setReasoning(null);setError('');
+  try{const response=await fetch('/api/admin/nest-mind-commerce/reasoning',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const result=await response.json();if(!response.ok)throw Error(result.error||'Reasoning unavailable');setReasoning(result)}catch(e){setError(e instanceof Error?e.message:'Reasoning unavailable')}finally{setBusy(false)}
+ }
  async function refresh(){
   setBusy(true);setReview(null);setError('');
   try{
@@ -22,7 +27,9 @@ export default function EvidenceReviewPanel(){
   <h2 id="evidence-review">Agent evidence review</h2>
   <p>Read the latest isolated business references and identify evidence gaps. This does not fetch new market data, execute a queue, change prices or send messages.</p>
   <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?'Reviewing evidence…':'Run evidence review'}</button>
+  <button type="button" disabled={busy} onClick={()=>void runReasoning()}>Test agent reasoning</button>
   <div aria-live="polite">
+   {reasoning&&<article className={styles.card}><h3>Operations priorities</h3><p>{reasoning.status==='ai-prioritized'?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p><ol>{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p>Review only. No business action authorized.</p></article>}
    {error&&<p role="alert" className={styles.error}>{error}</p>}
    {review&&<>
     <p>Reviewed {dateLabel(review.reviewedAt)}. Analysis only; no orders or actions executed.</p>

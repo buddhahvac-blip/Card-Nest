@@ -15,7 +15,7 @@ type Environment=Record<string,string|undefined>;
 export function reasoningConfigured(env:Environment){
  return env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='nest-mind-commerce-pilot'&&env.NEST_MIND_ISOLATED_ONLY==='true'&&
  env.NEST_MIND_REASONING_ENABLED==='true'&&env.NEST_MIND_REASONING_BUDGET_CONFIRMED==='true'&&
- !!(env.AI_GATEWAY_API_KEY||env.VERCEL_OIDC_TOKEN);
+ !!env.NEST_MIND_REASONING_API_KEY;
 }
 function evidence(input:ReasoningSnapshot):ReasoningSnapshot{
  const data={catalogCount:input.catalogCount,freshMarketSkuCount:input.freshMarketSkuCount,supplierCount:input.supplierCount,unconfirmedUnits:input.unconfirmedUnits,missingFeeds:input.missingFeeds};
@@ -46,7 +46,7 @@ export async function prioritizeEvidence(input:ReasoningSnapshot,env:Environment
  try{
   const response=await transport('https://ai-gateway.vercel.sh/v1/chat/completions',{
    method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
-   headers:{Authorization:'Bearer '+(env.AI_GATEWAY_API_KEY||env.VERCEL_OIDC_TOKEN),'Content-Type':'application/json'},
+   headers:{Authorization:'Bearer '+env.NEST_MIND_REASONING_API_KEY,'Content-Type':'application/json'},
    body:JSON.stringify({model:REASONING_MODEL,reasoning_effort:'low',max_completion_tokens:1024,messages:[
     {role:'system',content:'You are a small business evidence-review assistant. Rank every supplied action ID by what best reduces operational risk. Return only JSON with one key: priorities, an array containing each allowed action ID exactly once. Do not invent actions, request tools, authorize purchases, or claim missing evidence is verified.'},
     {role:'user',content:JSON.stringify({data,allowed})}
