@@ -1,5 +1,6 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
+import {LayoutDashboard,Bot,PackageSearch,Calculator,History,Radar,ShieldCheck,Target,ListChecks,ChevronRight,ArrowUpRight,Activity} from 'lucide-react';
 import {COMMERCE_AGENTS,COST_FIELDS,type QuoteReview,type CommerceQuote} from '@/lib/nest-mind-commerce';
 import styles from './pilot.module.css';
 import SupplierCompare from './supplier-compare';
@@ -10,7 +11,13 @@ import AnalysisQueue from './analysis-queue';
 import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
 
-const tabs=[{id:'overview',label:'Overview'},{id:'agents',label:'AI agents'},{id:'suppliers',label:'Suppliers'},{id:'profit',label:'Profit check'},{id:'activity',label:'Activity log'}] as const;
+const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
+const quickActions=[
+ {id:'agents',title:'Organize work',description:'Prioritize tasks with the Operations Manager.',icon:ListChecks},
+ {id:'suppliers',title:'Compare suppliers',description:'Review landed costs and eligible offers.',icon:PackageSearch},
+ {id:'profit',title:'Check a deal',description:'Evaluate contribution margin before committing.',icon:Calculator},
+ {id:'activity',title:'Review activity',description:'Inspect completed reviews and connection status.',icon:Activity}
+] as const;
 type Section=typeof tabs[number]['id'];
 const fields=[['revenueCents','Expected sale revenue (excluding pass-through tax)'],['productCostCents','Product acquisition'],['inboundFreightCents','Inbound shipping / landed costs'],['outboundFulfillmentCents','Outbound shipping & packaging'],['feesCents','Payment / platform fees'],['acquisitionCostCents','Customer acquisition expense'],['otherVariableCostCents','Other variable costs']] as const;
 const status={ 'not-connected':'Not connected', 'manual-ready':'Manual review ready', planned:'Planned', 'foundation-ready':'Foundation built'} as const;
@@ -41,17 +48,22 @@ export default function CommercePilot(){
   }catch(e){setError(e instanceof Error?e.message:'Review unavailable');}finally{setWorking(false)}
  }
  return <main className={styles.shell}>
-  <header className={styles.header}><div><p className={styles.eyebrow}>NESTRUNE / OWNER TOOLS</p><h1>Meridian</h1><p>Commerce command center</p></div><span className={styles.badge}>Private pilot</span></header>
-  <nav className={styles.tabs} aria-label="Meridian sections">{tabs.map(tab=><button key={tab.id} type="button" aria-pressed={section===tab.id} onClick={()=>selectSection(tab.id)}>{tab.label}</button>)}</nav>
+  <header className={styles.header}>
+   <div className={styles.brandGroup}><span className={styles.brandMark}><Radar aria-hidden="true"/></span><div><p className={styles.eyebrow}>NestRune / Owner tools</p><h1>Meridian</h1><p className={styles.subtitle}>Commerce command center</p></div></div>
+   <span className={styles.badge}><ShieldCheck aria-hidden="true"/>Private pilot</span>
+  </header>
+  <nav className={styles.tabs} aria-label="Meridian sections">{tabs.map(tab=><button key={tab.id} type="button" aria-label={tab.label} aria-pressed={section===tab.id} onClick={()=>selectSection(tab.id)}><tab.icon aria-hidden="true"/><span>{tab.short}</span></button>)}</nav>
   <div className={styles.panel} hidden={section!=='overview'}>
-   <h2>Business overview</h2><p>Choose a section to review your commerce operations. Only confirmed activity is reported.</p>
+   <div className={styles.sectionIntro}><div><h2>Business overview</h2><p>Review readiness and opportunities before taking action.</p></div></div>
    <div className={styles.summaryGrid}>
-    <article className={styles.card}><p>Available for manual review</p><strong className={styles.largeMetric}>{manualCount} / {COMMERCE_AGENTS.length}</strong><p>Agents are not yet running autonomously.</p></article>
-    <article className={styles.card}><p>Target margin after variable costs</p><strong className={styles.largeMetric}>20%</strong><p>Target, not measured profit.</p></article>
+    <article className={styles.card+' '+styles.metricCard}><div className={styles.metricHead}><span>Manual review agents</span><Bot aria-hidden="true"/></div><strong className={styles.largeMetric}>{manualCount} / {COMMERCE_AGENTS.length}</strong><div className={styles.progressTrack} role="progressbar" aria-label="Agents available for manual review" aria-valuemin={0} aria-valuemax={COMMERCE_AGENTS.length} aria-valuenow={manualCount}><span style={{width:`${manualCount/COMMERCE_AGENTS.length*100}%`}}/></div><p>Not an autonomy measurement.</p></article>
+    <article className={styles.card+' '+styles.metricCard}><div className={styles.metricHead}><span>Contribution margin target</span><Target aria-hidden="true"/></div><strong className={styles.largeMetric}>20%</strong><p>After variable costs. Target, not measured profit.</p></article>
    </div>
-   <div className={styles.actions}><button type="button" onClick={()=>selectSection('agents')}><strong>Organize work</strong><span>Prioritize urgent tasks with the Operations Manager.</span></button><button type="button" onClick={()=>selectSection('suppliers')}><strong>Compare suppliers</strong><span>Rank up to ten offers by landed cost and profit.</span></button><button type="button" onClick={()=>selectSection('profit')}><strong>Check a deal</strong><span>Verify whether the expected margin meets the target.</span></button><button type="button" onClick={()=>selectSection('activity')}><strong>View recent reviews</strong><span>See actual recorded results and connection status.</span></button></div>
-   <EvidenceReviewPanel/><section className={styles.card}><h3>Guardian safeguards</h3><p>Analysis and recommendations only. No purchases, external messages, or live store changes are enabled.</p></section>
-   <p><a className={styles.backLink} href="https://nestrune-owner-feed.vercel.app/">Back to NestRune Owner dashboard</a></p>
+   <EvidenceReviewPanel/>
+   <div className={styles.sectionIntro}><div><h2>Commerce tools</h2><p>Open a workspace to review or organize operations.</p></div></div>
+   <div className={styles.actions}>{quickActions.map(action=><button key={action.id} type="button" onClick={()=>selectSection(action.id)}><span className={styles.actionIcon}><action.icon aria-hidden="true"/></span><span className={styles.actionText}><strong>{action.title}</strong><span>{action.description}</span></span><ChevronRight aria-hidden="true"/></button>)}</div>
+   <section className={styles.reviewOnly}><ShieldCheck aria-hidden="true"/><div><h3>Guardian safeguards</h3><p>Analysis and recommendations only. No purchases, external messages, or live store changes are enabled.</p></div></section>
+   <a className={styles.backLink} href="https://nestrune-owner-feed.vercel.app/">Back to NestRune Owner dashboard <ArrowUpRight size={15} aria-hidden="true"/></a>
   </div>
   <div className={styles.panel} hidden={section!=='agents'}>
   <section aria-labelledby="crew"><h2 id="crew">Meridian Operations Manager</h2><article className={styles.card}><span className={styles.roleStatus}>Foundation built</span><h3>Central work coordination</h3><p>Review tasks are owner-scoped, and a bounded analysis worker exists for supplier and profitability jobs. The command center does not confirm autonomous scheduling or external actions.</p></article><OperationsReview/><AnalysisQueue/><h2>Specialist agent team</h2><div className={styles.grid}>{COMMERCE_AGENTS.map(agent=><article key={agent.id} className={styles.card}><span className={styles.roleStatus} data-state={agent.state}>{status[agent.state]}</span><h3>{agent.name}</h3><p>{agent.purpose}</p></article>)}</div></section></div>

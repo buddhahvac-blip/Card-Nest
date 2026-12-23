@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {BrainCircuit,RefreshCw,Sparkles,ShieldCheck,CheckCircle2,CircleAlert,Clock3,Database} from 'lucide-react';
 import type {reasoningReadiness} from '@/lib/nest-mind-reasoning';
 import type {EvidenceReview} from '@/lib/nest-mind-evidence-review';
 import {recommendStrategies} from '@/lib/meridian-recommendations';
@@ -37,22 +38,31 @@ export default function EvidenceReviewPanel(){
   }catch{setError('Evidence review unavailable. No new findings were confirmed.')}
   finally{setBusy(false)}
  }
- return <section className={styles.review} aria-labelledby="evidence-review">
-  <h2 id="evidence-review">Agent evidence review</h2>
-  <p>Read the latest isolated business references and identify evidence gaps. This does not fetch new market data, execute a queue, change prices or send messages.</p>
-  <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?'Reviewing evidence…':'Run evidence review'}</button>
-  <article className={styles.card}><h3>AI reasoning trial</h3>
-   {!readinessChecked?<p>Checking trial configuration…</p>:!readiness?<p>Trial configuration could not be confirmed. No model call was made.</p>:<>
-    <p>{readiness.configured?'Preview configuration complete; live provider response not verified.':'AI trial not enabled. Rules-based priorities remain available when review is enabled.'}</p>
-    {readiness.blockers.length>0&&<ul>{readiness.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul>}
-    <p>Review queue: {readiness.queueState==='review-enabled'?'enabled':readiness.queueState==='paused'?'paused':'connection unavailable'}.</p>
-    <p>Trial configuration does not authorize purchases, messages or storefront changes.</p>
-   </>}
-   <button type="button" disabled={!readinessChecked||busy} onClick={()=>{setReadinessChecked(false);setReadiness(null);setReadinessVersion(v=>v+1)}}>Recheck trial readiness</button>
-   <button type="button" disabled={busy||readiness?.queueState!=='review-enabled'} onClick={()=>void runReasoning()}>{readiness?.configured?'Test agent reasoning':'Review priorities (rules-based)'}</button>
-  </article>
+ const trialState=readinessChecked?(readiness?.configured&&readiness.queueState==='review-enabled'?'ready':'hold'):'checking';
+ const trialLabel=trialState==='ready'?'Trial ready':trialState==='checking'?'Checking readiness':!readiness?'Unavailable':readiness.queueState==='paused'?'Queue paused':readiness.queueState==='unavailable'?'Queue unavailable':'Rules-based review';
+ const resolved=reasoning?.status==='ai-prioritized';
+ return <section className={styles.review+' '+styles.intelligence} aria-labelledby="evidence-review" aria-busy={busy}>
+  <div className={styles.sectionHeading}><span className={styles.sectionIcon}><BrainCircuit aria-hidden="true"/></span><div><h2 id="evidence-review">Agent evidence review</h2><p>Review business evidence and rank operations priorities.</p></div></div>
+  <div className={styles.intelligenceBody}>
+   <article className={styles.trialCard}>
+    <div className={styles.trialHeader}><div><h3>AI reasoning trial</h3><p>Owner-initiated intelligence · Review only</p></div><span className={styles.statusChip} data-state={trialState}>{trialState==='ready'?<CheckCircle2 aria-hidden="true"/>:trialState==='checking'?<Clock3 aria-hidden="true"/>:<CircleAlert aria-hidden="true"/>}{trialLabel}</span></div>
+    {!readinessChecked?<p className={styles.trialMeta}>Checking preview configuration…</p>:!readiness?<p className={styles.trialMeta}>Trial configuration could not be confirmed. No model call was made.</p>:<>
+     <p className={styles.trialMeta}>{readiness.configured?'Preview configuration complete. Run a manual test to verify the provider response.':'AI trial not enabled. Rules-based priorities remain available when review is enabled.'}</p>
+     {readiness.blockers.length>0&&<ul>{readiness.blockers.map(blocker=><li key={blocker}>{blocker}</li>)}</ul>}
+     <p className={styles.trialMeta}>Review queue: <strong>{readiness.queueState==='review-enabled'?'Enabled':readiness.queueState==='paused'?'Paused':'Connection unavailable'}</strong></p>
+    </>}
+    <div className={styles.buttonRow}>
+     <button className={styles.primaryButton} type="button" disabled={busy||readiness?.queueState!=='review-enabled'} onClick={()=>void runReasoning()}><Sparkles aria-hidden="true"/>{busy?'Reviewing…':readiness?.configured?'Test agent reasoning':'Review priorities (rules-based)'}</button>
+     <button className={styles.secondaryButton} type="button" disabled={!readinessChecked||busy} onClick={()=>{setReadinessChecked(false);setReadiness(null);setReadinessVersion(v=>v+1)}}><RefreshCw aria-hidden="true"/>Recheck trial readiness</button>
+    </div>
+    <p className={styles.trialMeta}>Trial configuration does not authorize purchases, messages or storefront changes.</p>
+   </article>
+   <div aria-live="polite">
+    {reasoning&&<article className={styles.reasoningResult}><div className={styles.resultHeader}><div><h3>Operations priorities</h3><p>{resolved?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p></div><span className={styles.statusChip} data-state={resolved?'ready':'hold'}>{resolved?<CheckCircle2 aria-hidden="true"/>:<CircleAlert aria-hidden="true"/>}{resolved?'AI result':'Rules-based'}</span></div><ol className={styles.priorityList} role="list">{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p className={styles.resultFoot}><ShieldCheck aria-hidden="true"/>Review only. No business action authorized.</p></article>}
+   </div>
+   <article className={styles.card}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Database aria-hidden="true"/></span><div><h3>Business evidence</h3><p>Read the latest isolated business references. No new market data is fetched or prices changed.</p></div></div><div className={styles.buttonRow}><button className={styles.secondaryButton} type="button" disabled={busy} onClick={()=>void refresh()}><RefreshCw aria-hidden="true"/>{busy?'Reviewing evidence…':'Run evidence review'}</button></div></article>
+  </div>
   <div aria-live="polite">
-   {reasoning&&<article className={styles.card}><h3>Operations priorities</h3><p>{reasoning.status==='ai-prioritized'?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p><ol>{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p>Review only. No business action authorized.</p></article>}
    {error&&<p role="alert" className={styles.error}>{error}</p>}
    {review&&<>
     <p>Reviewed {dateLabel(review.reviewedAt)}. Analysis only; no orders or actions executed.</p>
