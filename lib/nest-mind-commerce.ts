@@ -7,7 +7,7 @@ export const COMMERCE_AGENTS = [
   { id: 'competitor', name: 'Competitive Intelligence', purpose: 'Review exact-SKU national price references in the isolated pilot; Hawaii resale and competitor feeds require evidence.', state: 'foundation-ready' },
   { id: 'fulfillment', name: 'Order & Fulfillment', purpose: 'Reconcile order and shipment exceptions.', state: 'planned' },
   { id: 'retention', name: 'Customer Retention', purpose: 'Identify repeat-sale opportunities and draft follow-ups.', state: 'planned' },
-  { id: 'inventory', name: 'Inventory & Catalog', purpose: 'Compare verified exact-SKU stock evidence and flag discrepancies; no inventory or catalog updates.', state: 'foundation-ready' },
+  { id: 'inventory', name: 'Inventory & Catalog', purpose: 'Prepare owner-entered physical product drafts with pricing and photo checks; compare stock evidence. No live catalog writes.', state: 'foundation-ready' },
   { id: 'communications', name: 'Communications', purpose: 'Route classified supplier and customer messages for review; mailbox and sending remain disconnected.', state: 'foundation-ready' },
 ] as const;
 

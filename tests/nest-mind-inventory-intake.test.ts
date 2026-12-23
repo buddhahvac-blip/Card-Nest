@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareProductDraft,type ProductIntake} from '../lib/nest-mind-inventory-intake';
+const good:ProductIntake={sku:'TEST-001',name:'Test sealed product',category:'Pokémon',quantity:'4',unitVariableCost:'100.00',unitPrice:'125.00',artworkName:'product.jpg',stockConfirmed:true,costsConfirmed:true,artworkConfirmed:true};
+test('exact 20 percent margin prepares owner review only',()=>{const d=prepareProductDraft(good);assert.equal(d.minimumPriceCents,12500);assert.equal(d.marginBps,2000);assert.equal(d.status,'owner-review');assert.equal(d.canPublish,false);assert.equal(d.canWriteInventory,false)});
+test('missing custody, costs and art plus low price blocks listing',()=>{const d=prepareProductDraft({...good,stockConfirmed:false,costsConfirmed:false,artworkConfirmed:false,artworkName:'',unitPrice:'110'});assert.equal(d.status,'needs-evidence');assert.equal(d.blockers.length,4)});
+test('markup calculation rounds up to integer cents; blank price suggests floor',()=>{const d=prepareProductDraft({...good,unitVariableCost:'10.01',unitPrice:''});assert.equal(d.minimumPriceCents,1252);assert.equal(d.suggestedPriceCents,1252);assert.ok(d.marginBps>=2000)});
+test('duplicate, malformed SKU, negative quantity, invalid cost and zero price rejected',()=>{assert.throws(()=>prepareProductDraft(good,['test-001']));for(const bad of [{sku:'bad sku'},{quantity:'-1'},{unitVariableCost:'NaN'},{unitPrice:'0'}])assert.throws(()=>prepareProductDraft({...good,...bad}))});
+test('unrecognized artwork cannot be cleared by checkbox and missing costs do not become evidence',()=>{const d=prepareProductDraft({...good,artworkName:'image.svg',costsConfirmed:false});assert.equal(d.artwork,null);assert.equal(d.status,'needs-evidence');assert.equal(d.blockers.length,2)});
