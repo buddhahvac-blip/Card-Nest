@@ -7,6 +7,7 @@ import SupplierCompare from './supplier-compare';
 import OperationsReview from './operations-review';
 import ActivityHistory from './activity-history';
 import EvidenceReviewPanel from './evidence-review';
+import OperationalReadiness from './operational-readiness';
 import AnalysisQueue from './analysis-queue';
 import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
@@ -60,6 +61,7 @@ export default function CommercePilot(){
     <article className={styles.card+' '+styles.metricCard}><div className={styles.metricHead}><span>Contribution margin target</span><Target aria-hidden="true"/></div><strong className={styles.largeMetric}>20%</strong><p>After variable costs. Target, not measured profit.</p></article>
    </div>
    <EvidenceReviewPanel/>
+   <OperationalReadiness/>
    <div className={styles.sectionIntro}><div><h2>Commerce tools</h2><p>Open a workspace to review or organize operations.</p></div></div>
    <div className={styles.actions}>{quickActions.map(action=><button key={action.id} type="button" onClick={()=>selectSection(action.id)}><span className={styles.actionIcon}><action.icon aria-hidden="true"/></span><span className={styles.actionText}><strong>{action.title}</strong><span>{action.description}</span></span><ChevronRight aria-hidden="true"/></button>)}</div>
    <section className={styles.reviewOnly}><ShieldCheck aria-hidden="true"/><div><h3>Guardian safeguards</h3><p>Analysis and recommendations only. No purchases, external messages, or live store changes are enabled.</p></div></section>

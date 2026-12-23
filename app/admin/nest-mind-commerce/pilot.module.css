@@ -166,3 +166,11 @@
 }
 @media(max-width:350px){.shell{padding-inline:9px}.badge{padding:5px 6px}.summaryGrid{grid-template-columns:1fr}.tabs button{font-size:9.5px}.brandGroup{gap:8px}}
 @media(prefers-reduced-motion:reduce){.shell *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Read-only operational readiness inherits the premium command center palette. */
+.operational .sectionIntro{margin-top:18px;margin-bottom:10px}
+.operational .card .reviewOnly{margin-top:12px}
+.operational .card>.statusChip{margin:7px 0}
+.operational .card>.roleStatus{margin-bottom:10px}
+.operational .resultFoot{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:12px}
+.operational .resultFoot svg{color:var(--mint)}
