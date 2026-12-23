@@ -6,6 +6,8 @@ import type {EvidenceReview} from '@/lib/nest-mind-evidence-review';
 import {recommendStrategies} from '@/lib/meridian-recommendations';
 import {creativeReview} from '@/lib/meridian-creative';
 import styles from './pilot.module.css';
+import ModelComparison from './model-comparison';
+import type {ReasoningSnapshot} from '@/lib/nest-mind-reasoning-contract';
 
 const money=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const dateLabel=(date:string)=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'Pacific/Honolulu'}).format(new Date(date))+' HST';
@@ -24,10 +26,11 @@ export default function EvidenceReviewPanel(){
   }).catch(()=>{if(active)setReadiness(null)}).finally(()=>{if(active)setReadinessChecked(true)});
   return ()=>{active=false};
  },[readinessVersion]);
- const [reasoning,setReasoning]=useState<{status:string;model:string|null;priorities:{id:string;label:string}[];reason?:string}|null>(null);
+ const [reasoning,setReasoning]=useState<{status:string;model:string|null;priorities:{id:string;label:string}[];reason?:string;evidence:ReasoningSnapshot;reviewedAt:string;elapsedMs:number}|null>(null);
  async function runReasoning(){
   setBusy(true);setReasoning(null);setError('');
-  try{const response=await fetch('/api/admin/nest-mind-commerce/reasoning',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const result=await response.json();if(!response.ok)throw Error(result.error||'Reasoning unavailable');setReasoning(result)}catch(e){setError(e instanceof Error?e.message:'Reasoning unavailable')}finally{setBusy(false)}
+  const started=performance.now();
+  try{const response=await fetch('/api/admin/nest-mind-commerce/reasoning',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const result=await response.json();if(!response.ok)throw Error(result.error||'Reasoning unavailable');setReasoning({...result,elapsedMs:performance.now()-started})}catch(e){setError(e instanceof Error?e.message:'Reasoning unavailable')}finally{setBusy(false)}
  }
  async function refresh(){
   setBusy(true);setReview(null);setError('');
@@ -60,6 +63,7 @@ export default function EvidenceReviewPanel(){
    <div aria-live="polite">
     {reasoning&&<article className={styles.reasoningResult}><div className={styles.resultHeader}><div><h3>Operations priorities</h3><p>{resolved?'AI-ranked with '+reasoning.model:'Deterministic fallback — no verified AI result.'}</p></div><span className={styles.statusChip} data-state={resolved?'ready':'hold'}>{resolved?<CheckCircle2 aria-hidden="true"/>:<CircleAlert aria-hidden="true"/>}{resolved?'AI result':'Rules-based'}</span></div><ol className={styles.priorityList} role="list">{reasoning.priorities.map(item=><li key={item.id}>{item.label}</li>)}</ol><p className={styles.resultFoot}><ShieldCheck aria-hidden="true"/>Review only. No business action authorized.</p></article>}
    </div>
+   <ModelComparison key={reasoning?.reviewedAt??'practice'} reference={reasoning}/>
    <article className={styles.card}><div className={styles.sectionHeading}><span className={styles.sectionIcon}><Database aria-hidden="true"/></span><div><h3>Business evidence</h3><p>Read the latest isolated business references. No new market data is fetched or prices changed.</p></div></div><div className={styles.buttonRow}><button className={styles.secondaryButton} type="button" disabled={busy} onClick={()=>void refresh()}><RefreshCw aria-hidden="true"/>{busy?'Reviewing evidence…':'Run evidence review'}</button></div></article>
   </div>
   <div aria-live="polite">

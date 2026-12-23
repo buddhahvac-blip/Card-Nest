@@ -174,3 +174,15 @@
 .operational .card>.roleStatus{margin-bottom:10px}
 .operational .resultFoot{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:12px}
 .operational .resultFoot svg{color:var(--mint)}
+
+/* Local comparison stays within the premium isolated Meridian workspace. */
+.modelComparison{display:grid;gap:10px}
+.modelComparison label{display:grid;gap:6px;margin:0;color:var(--text);font-size:13px;font-weight:600}
+.modelComparison input,.modelComparison textarea,.modelComparison select{width:100%;min-width:0;background:var(--panel-deep);color:var(--text);border:1px solid #405761;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45}
+.modelComparison textarea{resize:vertical;min-height:84px}
+.modelComparison details{border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--muted)}
+.modelComparison details summary{cursor:pointer;font-size:12px}
+.modelComparison details[open] label{margin-top:12px}
+.modelComparison .buttonRow{margin-top:0}
+.modelComparison .reasoningResult .summaryGrid{margin-top:12px}
+.modelComparison .reasoningResult .card{padding:12px}
