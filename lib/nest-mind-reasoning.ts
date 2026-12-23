@@ -47,8 +47,8 @@ export async function prioritizeEvidence(input:ReasoningSnapshot,env:Environment
   const response=await transport('https://ai-gateway.vercel.sh/v1/chat/completions',{
    method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
    headers:{Authorization:'Bearer '+env.NEST_MIND_REASONING_API_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({model:REASONING_MODEL,reasoning_effort:'low',max_completion_tokens:1024,messages:[
-    {role:'system',content:'You are a small business evidence-review assistant. Rank every supplied action ID by what best reduces operational risk. Return only JSON with one key: priorities, an array containing each allowed action ID exactly once. Do not invent actions, request tools, authorize purchases, or claim missing evidence is verified.'},
+   body:JSON.stringify({model:REASONING_MODEL,reasoning_effort:'medium',max_completion_tokens:1024,messages:[
+    {role:'system',content:'You are a small business evidence-review assistant. Rank every supplied action ID by what best reduces operational risk and unlocks verified contribution profit, customer retention, and original brand-aligned experiences. Prioritize evidence gaps that prevent safe decisions; distinguish observed counts from demand or profit. Consider downside exposure and low-capital validation before expansion. Return only JSON with one key: priorities, an array containing each allowed action ID exactly once. Do not invent actions, request tools, authorize purchases, or claim missing evidence is verified.'},
     {role:'user',content:JSON.stringify({data,allowed})}
    ]})
   });
