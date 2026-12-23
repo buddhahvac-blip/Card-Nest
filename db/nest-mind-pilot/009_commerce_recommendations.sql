@@ -1,5 +1,4 @@
--- Isolated recommendation-only pilot. Available capital defaults to zero; no purchase or external-action code. Complete verified evidence plus 20% contribution margin and capital are required even for owner review.
-CREATE TABLE nest_mind_pilot.commerce_capital_policy (singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), available_cents bigint NOT NULL DEFAULT 0 CHECK(available_cents BETWEEN 0 AND 100000000), policy_verified boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now());
+-- Isolated recommendation-only pilot. Historical opportunities remain historical; current verified deal inputs are separate. Capital defaults to zero; no purchasing or external actions.\nCREATE TABLE nest_mind_pilot.commerce_capital_policy (singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), available_cents bigint NOT NULL DEFAULT 0 CHECK(available_cents BETWEEN 0 AND 100000000), policy_verified boolean NOT NULL DEFAULT false, updated_at timestamptz NOT NULL DEFAULT now());
 
 INSERT INTO nest_mind_pilot.commerce_capital_policy(singleton,available_cents,policy_verified) VALUES (true,0,false);
 
@@ -44,12 +43,11 @@ WITH decisions AS (
 SELECT nest_mind_pilot.deal_disposition(d.sale_cents,d.product_cents,d.inbound_cents,d.outbound_cents,d.fee_cents,d.acquisition_cents,d.other_cents,d.minimum_units,v_cap,
 d.identity_verified AND d.quote_verified AND d.resale_verified AND d.costs_confirmed AND length(btrim(d.source_ref))>0
 AND d.observed_at BETWEEN v_now-interval '24 hours' AND v_now
-AND c.sku IS NOT NULL AND s.status='verified' AND s.unit_cost_cents=d.product_cents AND s.shipping_cost_cents IS NOT NULL
-AND s.quoted_on BETWEEN v_day-30 AND v_day AND s.min_units=d.minimum_units) AS disposition
+AND c.sku IS NOT NULL AND s.evidence_key IS NOT NULL AND s.offer_kind IN ('wholesale','consignment-recovery')) AS disposition
 FROM nest_mind_pilot.verified_deal_inputs d LEFT JOIN nest_mind_pilot.catalog_reference c ON c.sku=d.sku LEFT JOIN nest_mind_pilot.supplier_opportunities s ON s.evidence_key=d.evidence_key
 ), counts AS (SELECT count(*)::integer AS n,count(*) FILTER(WHERE disposition='needs-evidence')::integer AS evidence,count(*) FILTER(WHERE disposition='below-target')::integer AS below,count(*) FILTER(WHERE disposition='capital-hold')::integer AS cap,count(*) FILTER(WHERE disposition='owner-review-only')::integer AS qualified FROM decisions)
 INSERT INTO nest_mind_dashboard.commerce_review_reports(review_day,reviewed_at,source,supplier_records,missing_freight,unverified_supplier,terms_count,fee_references,candidate_count,needs_evidence,below_target,capital_hold,owner_review,capital_configured)
-SELECT v_day,v_now,v_source,(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities WHERE shipping_cost_cents IS NULL),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities WHERE status IS DISTINCT FROM 'verified'),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_terms_evidence),(SELECT count(*)::integer FROM nest_mind_pilot.selling_fee_reference),n,evidence,below,cap,qualified,v_configured FROM counts
+SELECT v_day,v_now,v_source,(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities WHERE shipping_cost_cents IS NULL),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_opportunities s WHERE NOT EXISTS(SELECT 1 FROM nest_mind_pilot.verified_deal_inputs d WHERE d.evidence_key=s.evidence_key AND d.identity_verified AND d.quote_verified AND d.observed_at BETWEEN v_now-interval '24 hours' AND v_now)),(SELECT count(*)::integer FROM nest_mind_pilot.supplier_terms_evidence),(SELECT count(*)::integer FROM nest_mind_pilot.selling_fee_reference),n,evidence,below,cap,qualified,v_configured FROM counts
 ON CONFLICT(review_day,source) DO NOTHING;
 GET DIAGNOSTICS v_rows=ROW_COUNT;
 SELECT to_jsonb(r) INTO v_report FROM nest_mind_dashboard.commerce_review_reports r WHERE review_day=v_day AND source=v_source;
