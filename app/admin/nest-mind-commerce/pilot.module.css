@@ -42,7 +42,7 @@
 .roleStatus[data-state='foundation-ready']{color:#d9e2ff;border-color:#4b617e;background:#203042}
 .statusChip[data-state='hold']{color:var(--gold);border-color:#80683f;background:#362d20}
 .statusChip svg{width:14px;height:14px}
-.tabs{width:100%;overflow:visible;position:relative;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 20px;
+.tabs{width:100%;overflow:visible;position:relative;z-index:4;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:18px 0 20px;
  padding:6px;background:#0b1720;border:1px solid #263944;border-radius:15px}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 10px;
  border:1px solid transparent;border-radius:10px;background:transparent;color:#aebdc6;cursor:pointer;
@@ -186,3 +186,6 @@
 .modelComparison .buttonRow{margin-top:0}
 .modelComparison .reasoningResult .summaryGrid{margin-top:12px}
 .modelComparison .reasoningResult .card{padding:12px}
+
+.pricingTableWrap{overflow-x:auto;border:1px solid #35474b;border-radius:10px;margin:14px 0 22px}.pricingTable{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}.pricingTable th,.pricingTable td{padding:10px 12px;text-align:left;border-bottom:1px solid #35474b;vertical-align:top}.pricingTable th{background:#24373b;color:var(--gold)}.pricingTable td small{display:block;color:#a3b8b7;margin-top:3px}.pricingTable td a{color:var(--gold)}
+@media(max-width:420px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{min-height:40px}}
