@@ -6,6 +6,7 @@ import styles from './pilot.module.css';
 import SupplierCompare from './supplier-compare';
 import SupplierInboxReview from './supplier-inbox-review';
 import SupplierDirectReview from './supplier-direct-review';
+import BusinessLedger from './business-ledger';
 import PricingReview from './pricing-review';
 import OperationsReview from './operations-review';
 import ActivityHistory from './activity-history';
@@ -18,11 +19,12 @@ import WhatnotObservation from './whatnot-observation';
 import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
 
-const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
+const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'records',label:'Finance and inventory',short:'Records',icon:ListChecks},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
 const quickActions=[
  {id:'agents',title:'Organize work',description:'Prioritize tasks with the Operations Manager.',icon:ListChecks},
  {id:'suppliers',title:'Compare suppliers',description:'Review landed costs and eligible offers.',icon:PackageSearch},
  {id:'pricing',title:'Review market prices',description:'Compare market evidence and wholesale candidates.',icon:ChartNoAxesCombined},
+ {id:'records',title:'Finance & inventory',description:'Review reported sales, physical counts and growth signals.',icon:ListChecks},
  {id:'profit',title:'Check a deal',description:'Evaluate contribution margin before committing.',icon:Calculator},
  {id:'activity',title:'Review activity',description:'Inspect completed reviews and connection status.',icon:Activity}
 ] as const;
@@ -80,6 +82,7 @@ export default function CommercePilot(){
   <div aria-live="polite">{queued&&<p>{queued}</p>}{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
   <div className={styles.panel} hidden={section!=='suppliers'}><SupplierDirectReview/><SupplierInboxReview/><SupplierCompare/></div>
   <div className={styles.panel} hidden={section!=='pricing'}><PricingReview/></div>
+  <div className={styles.panel} hidden={section!=='records'}><BusinessLedger/></div>
   <div className={styles.panel} hidden={section!=='activity'}><ActivityHistory/></div>
  </main>
 }
