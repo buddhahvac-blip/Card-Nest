@@ -67,3 +67,14 @@ test('the preview uses the official crest and original, optional combat effects'
  assert.match(lab,/NO REWARDS/);
  assert.doesNotMatch(lab,/fetch\(|\/api\/dungeon/);
 });
+test('team battle adapts to phone-sized containers with large controls and a collapsible setup',()=>{
+ const component=readFileSync('app/rune-dungeon/team-battle-preview/team-preview.tsx','utf8');
+ const css=readFileSync('app/rune-dungeon/team-battle-preview/team-preview.module.css','utf8');
+ assert.match(component,/Phone-width preview/);
+ assert.match(component,/<details className=\{styles.setup\}/);
+ assert.match(css,/container-type:inline-size/);
+ assert.match(css,/max-width:390px/);
+ assert.match(css,/@container \(max-width:560px\)/);
+ assert.match(css,/\.buttons\{position:sticky;bottom:0/);
+ assert.match(css,/min-height:44px/);
+});

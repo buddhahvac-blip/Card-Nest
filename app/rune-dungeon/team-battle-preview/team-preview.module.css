@@ -39,3 +39,25 @@
 @keyframes floatHit{0%{transform:translateY(6px);opacity:0}35%{opacity:1}100%{transform:translateY(-12px);opacity:1}}
 @keyframes bossEntry{from{opacity:0;transform:scale(.96);letter-spacing:.2em}to{opacity:1;transform:scale(1);letter-spacing:.09em}}
 @media(prefers-reduced-motion:reduce){.fighter,.damageFx,.bossBanner{animation:none!important}.hp i{transition:none!important}}
+/* The same responsive controls can be checked in a real 390px-wide container. */
+.previewShell{width:100%;max-width:1120px;min-width:0;margin:auto;container-type:inline-size}
+.previewShell[data-phone-preview=true]{max-width:390px}
+.setup summary{cursor:pointer;font-size:17px;font-weight:800;color:#244a4e;min-height:44px;display:list-item;line-height:44px}
+.setup p{font-size:13px;color:#4b6867;margin:0 0 10px}
+.lab .phoneToggle{margin:0;background:#fff5d8;min-height:44px;padding:8px 12px;font-size:12px}
+.command strong{overflow-wrap:anywhere}
+@container (max-width:800px){.setupGrid{grid-template-columns:1fr 1fr}.fighter{flex-direction:column;align-items:stretch;padding:8px}.picture{width:100%;max-width:110px;margin:auto}.fighterCopy strong{font-size:14px}.fighterCopy span,.fighterCopy small{font-size:10px}}
+@container (max-width:560px){
+ .lab{padding:8px}.intro,.setup,.arena{padding:12px;border-radius:12px}.intro h1{font-size:32px}.intro p{font-size:13px;line-height:1.45}
+ .fighterGrid{gap:5px}.fighter{padding:5px;gap:5px}.picture{max-width:76px}.fighterCopy strong{font-size:12px}.fighterCopy small,.fighterCopy span{font-size:10px}
+ .setupGrid,.commands{grid-template-columns:1fr}.command{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;padding:8px}
+ .command>strong,.command>small{grid-column:1/-1}.lab label{min-width:0}.lab select{font-size:12px;padding:6px;min-height:44px}
+ .arenaTitle h2{font-size:20px}.arenaTitle b{font-size:12px}.header span{display:none}
+ .intents{display:grid;grid-template-columns:1fr;padding:8px;gap:4px}.intents small{font-size:11px}
+ .buttons{position:sticky;bottom:0;z-index:5;padding:8px 4px max(8px,env(safe-area-inset-bottom));background:#f4faf2f5;border-top:1px solid #b9d5c5;gap:5px;justify-content:stretch}
+ .buttons button{flex:1;min-height:44px;margin:0;font-size:11px;padding:6px}
+ .buttons button:last-child{flex-basis:100%;font-size:15px;background:#f3d272}
+ .lab header{padding:10px;gap:7px}.lab header a{font-size:12px}
+ .damageFx{font-size:13px;right:4px}.bossBanner{font-size:11px}
+}
+@media(max-width:560px){.command{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.command>strong,.command>small{grid-column:1/-1}.lab select{min-height:44px}.buttons button{min-height:44px}.buttons button:last-child{flex-basis:100%}}
