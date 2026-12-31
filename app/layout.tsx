@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Manrope } from "next/font/google";
 import {searchIndexingApproved,siteDescription,siteName,siteUrl} from "@/lib/site";
 import "./globals.css";
 import "./home-experience.css";
+import StorefrontAnalytics from "./storefront-analytics";
 
 const worldSerif = Cormorant_Garamond({
   subsets: ["latin"],
@@ -70,7 +71,7 @@ export default function RootLayout({
           inLanguage:'en'
         })}} />
       </head>
-      <body className={`${worldSerif.variable} ${worldSans.variable} antialiased`}>{children}</body>
+      <body className={`${worldSerif.variable} ${worldSans.variable} antialiased`}>{children}<StorefrontAnalytics/></body>
     </html>
   );
 }
