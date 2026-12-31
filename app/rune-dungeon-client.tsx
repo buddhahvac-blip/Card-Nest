@@ -150,6 +150,7 @@ export default function RuneDungeon(){
   {message&&<p className="notice dungeon-notice">{message}</p>}
   {!progress?.signedIn&&!loading&&<div className="dungeon-signin"><LockKeyhole/><div><strong>Try all three worlds. Sign in to bank rewards.</strong><p>Guest progress lasts for this visit. Sign in for saved clears, Rune Energy and pack claims.</p></div><Link className="gold" href="/auth">Sign in</Link></div>}
 
+  <div className="dungeon-section-head"><div><span className="eyebrow">TEAM ADVENTURE · FREE PILOT</span><h2>Play together with three Guardians</h2><p>Try the new campaign, with separate progress and no paid rewards.</p></div><Link className="gold" href="/rune-dungeon/team-campaign">Play team campaign</Link></div>
   <div className="dungeon-section-head"><div><span className="eyebrow">CHOOSE A RUNE WORLD</span><h2>Three worlds. Ten levels each.</h2></div><span>{cleared.size} / 30 cleared</span></div>
 
   <div className="dungeon-world-picker">{RUNE_DUNGEON_WORLDS.map(world=>{

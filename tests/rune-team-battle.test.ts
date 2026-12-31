@@ -70,7 +70,9 @@ test('the preview uses the official crest and original, optional combat effects'
  assert.match(lab,/Unleash team attacks/);
  assert.match(lab,/setDisplay\(current=>/);
  assert.match(lab,/PRACTICE ONLY/);
- assert.doesNotMatch(lab,/fetch\(|\/api\/dungeon/);
+ assert.match(lab,/if\(!campaign\)return/);
+ assert.match(lab,/if\(campaign&&campaignMode==='account'\)/);
+ assert.doesNotMatch(lab,/rune_dungeon_claims|grantDungeonReward/);
 });
 test('team battle adapts to phone-sized containers with large controls and a collapsible setup',()=>{
  const component=readFileSync('app/rune-dungeon/team-battle-preview/team-preview.tsx','utf8');
