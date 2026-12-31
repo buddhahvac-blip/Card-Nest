@@ -4,6 +4,9 @@ import {assistantLabels,assistantIntents,classifyAssistantQuestion,assistantEvid
 import {groupSuggestions,planPriority,supplierPlan,type Suggestion,type Destination} from '@/lib/meridian-assistant-plan';
 import styles from './pilot.module.css';
 import ProblemSolver from './problem-solver';
+import {priorityTaskPresentation} from '@/lib/meridian-assistant-task-status';
+import {priorityBreakdown,taskBreakdown,suggestionBreakdown} from '@/lib/meridian-assistant-breakdown';
+import AssistantBreakdown from './assistant-breakdown';
 import SupplierReadinessList from './supplier-readiness-list';
 type Alert={alert_id:string,category:string,priority:string,created_at:string};
 type Job={request_id:string,intent:AssistantIntent,alert_id:string|null,source:string,status:string,created_at:string,completed_at:string|null,evidence:unknown,answer:string|null};
@@ -24,10 +27,11 @@ export default function AssistantPanel({active,onNavigate}:{active:boolean;onNav
  async function submit(intent:AssistantIntent,relatedAlert=alertId,source:'manual'|'suggested'='manual'){
   if(busy)return;setBusy(true);setStatus('');
   const key=JSON.stringify({intent,relatedAlert,source});const id=pending.current?.key===key?pending.current.id:crypto.randomUUID();pending.current={key,id};
-  try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:id,intent,alertId:relatedAlert||null,approved:true,source})});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not queue task.');pending.current=null;setQuestion('');await refresh();setStatus('Task queued. Your local computer must process it; no business action has happened.');}
+  try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:id,intent,alertId:relatedAlert||null,approved:true,source})});const b=await r.json();if(!r.ok)throw Error(b.error||'Could not queue task.');pending.current=null;setQuestion('');await refresh();setStatus('Approval saved. Task status appears above or in Task history.');}
   catch(e){setStatus(e instanceof Error?e.message:'Could not queue task.');}finally{setBusy(false)}
  }
  function destination(dest:Destination,label:string){return dest==='support'?<a className={styles.assistantLink} href="https://nestrune.app/#Support%20Inbox" target="_blank" rel="noopener noreferrer">{label}</a>:<button className={styles.assistantLink} type="button" onClick={()=>onNavigate(dest)}>{label}</button>}
+ const priorityStatus=priorityTaskPresentation(jobs,busy);
  const latest=jobs.find(j=>j.status==='completed'&&j.intent==='prioritize-alerts');
  const latestEvidence=assistantEvidence.safeParse(latest?.evidence);
  const priority=latestEvidence.success?planPriority(latestEvidence.data):null;
@@ -43,10 +47,10 @@ export default function AssistantPanel({active,onNavigate}:{active:boolean;onNav
  }
  return <section className={styles.review}>
   <h2>Ask Meridian</h2><p>Approve private business analysis. No messages, purchases or public changes are made.</p>
-  <div className={styles.assistantHeader}><h3>Today's action plan</h3><button type="button" disabled={busy||jobs.some(j=>j.intent==='prioritize-alerts'&&['queued','running'].includes(j.status))} onClick={()=>void submit('prioritize-alerts','')}>Approve: What should I deal with first?</button></div>
-  {priority!==null?<><p>Based on the saved evidence from {new Date(latestEvidence.success?latestEvidence.data.capturedAt:'').toLocaleString()}. This is a snapshot, not a record of completed business work.</p><div className={styles.assistantStack}>{priority.length?priority.map(i=><article className={styles.assistantPriority} key={i.category}><span className={styles.statusChip} data-state={i.level==='Do first'?'ready':'hold'}>{i.level}</span><h3>{i.title} <small>({i.count} {i.count===1?'alert':'alerts'})</small></h3><p>{i.action}</p>{i.checks.length>0&&<ul>{i.checks.map(c=><li key={c}>{c}</li>)}</ul>}{i.category==='supplier'&&<SupplierReadinessList active={active} compact onInvestigate={setChosenSupplier}/>}{groups.find(g=>g.category===i.category)&&approval(groups.find(g=>g.category===i.category)!)}{destination(i.destination,i.link)}</article>):<p>No outstanding business alerts were recorded in this snapshot.</p>}</div></>:<p>No completed priority plan yet. Approve the analysis above to get one.</p>}
+  <div className={styles.assistantHeader}><h3>Today's action plan</h3><button className={styles.approvalStatusButton} data-task-state={priorityStatus.state} type="button" disabled={priorityStatus.disabled} onClick={()=>void submit('prioritize-alerts','')}>{priorityStatus.label}</button></div><p className={styles.approvalStatusMessage} role="status" aria-live="polite">{priorityStatus.message}</p>
+  {priority!==null?<><p>Based on the saved evidence from {new Date(latestEvidence.success?latestEvidence.data.capturedAt:'').toLocaleString()}. This is a snapshot, not a record of completed business work.</p><div className={styles.assistantStack}>{priority.length?priority.map(i=><article className={styles.assistantPriority} key={i.category}><span className={styles.statusChip} data-state={i.level==='Do first'?'ready':'hold'}>{i.level}</span><h3>{i.title} <small>({i.count} {i.count===1?'alert':'alerts'})</small></h3><p>{i.action}</p>{i.checks.length>0&&<ul>{i.checks.map(c=><li key={c}>{c}</li>)}</ul>}{i.category==='supplier'&&<SupplierReadinessList active={active} compact onInvestigate={setChosenSupplier}/>}{groups.find(g=>g.category===i.category)&&approval(groups.find(g=>g.category===i.category)!)}{latestEvidence.success&&<AssistantBreakdown data={priorityBreakdown(i,latestEvidence.data.capturedAt)}/>} {destination(i.destination,i.link)}</article>):<p>No outstanding business alerts were recorded in this snapshot.</p>}</div></>:<p>No completed priority plan yet. Approve the analysis above to get one.</p>}
   {(!loaded||unplanned.length>0||priority===null)&&<><div className={styles.assistantHeader}><h3>{priority===null?'Suggested tasks':'New suggestions outside the saved plan'}</h3><span>Approve only what you want done.</span></div>
-  {!loaded?<p>Loading recommendations…</p>:unplanned.length===0?<p>No new suggested tasks.</p>:<div className={styles.assistantStack}>{unplanned.map(g=><article key={g.category} className={styles.assistantPriority}><h3>{g.title} <small>({g.items.length} {g.items.length===1?'alert':'alerts'})</small></h3><p>{g.action}</p>{g.category==='supplier'&&<SupplierReadinessList active={active} compact onInvestigate={setChosenSupplier}/>}{approval(g)}{destination(g.destination,g.link)}</article>)}</div>}</>}
+  {!loaded?<p>Loading recommendations…</p>:unplanned.length===0?<p>No new suggested tasks.</p>:<div className={styles.assistantStack}>{unplanned.map(g=><article key={g.category} className={styles.assistantPriority}><h3>{g.title} <small>({g.items.length} {g.items.length===1?'alert':'alerts'})</small></h3><p>{g.action}</p>{g.category==='supplier'&&<SupplierReadinessList active={active} compact onInvestigate={setChosenSupplier}/>}{approval(g)}<AssistantBreakdown data={suggestionBreakdown(g)}/>{destination(g.destination,g.link)}</article>)}</div>}</>}
   <ProblemSolver active={active} chosenSupplier={chosenSupplier} onClearSupplier={()=>setChosenSupplier('')}/>
   <p>Assistant results do not mark alerts reviewed, close tickets, or approve any external action.</p>
   <details className={styles.assistantFold}><summary>Ask another question</summary><label>Related alert (optional)<select value={alertId} onChange={e=>setAlertId(e.target.value)}><option value="">All relevant business evidence</option>{alerts.map(a=><option key={a.alert_id} value={a.alert_id}>{a.priority} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</option>)}</select></label>
@@ -56,10 +60,11 @@ export default function AssistantPanel({active,onNavigate}:{active:boolean;onNav
   <p aria-live="polite">{status}</p><button type="button" onClick={()=>void refresh()}>Refresh task status</button>
   {jobs.some(j=>['queued','running'].includes(j.status))&&<p role="status">{jobs.filter(j=>['queued','running'].includes(j.status)).length} task(s) queued or running. Open task history for details.</p>}
   <details className={styles.assistantFold}><summary>Task history ({jobs.length})</summary>{jobs.length===0?<p>No task results yet.</p>:<div className={styles.assistantStack}>{jobs.map(j=>{
-   const ev=assistantEvidence.safeParse(j.evidence);
+   const ev=assistantEvidence.safeParse(j.evidence),breakdown=j.status==='completed'?taskBreakdown(j.intent,j.evidence):null;
    return <article className={styles.card} key={j.request_id}><h3>{assistantLabels[j.intent]}</h3><p><strong>{j.status}</strong> · {new Date(j.created_at).toLocaleString()}</p>
     {j.status==='completed'&&j.intent==='prioritize-alerts'&&ev.success?<p>{j.request_id===latest?.request_id?'Shown in today’s action plan above.':planPriority(ev.data).map(i=>i.title+' ('+i.count+')').join(' · ')||'No outstanding alerts.'}</p>:j.status==='completed'&&j.intent==='review-suppliers'&&ev.success?<><p style={{whiteSpace:'pre-wrap'}}>{supplierPlan(ev.data)}</p>{destination('suppliers','Open Suppliers')}</>:j.answer?<p style={{whiteSpace:'pre-wrap'}}>{j.answer}</p>:null}
     {j.status==='blocked'&&!j.answer&&<p>Not completed before the deadline. Try again once the computer is connected.</p>}
+    {breakdown&&<AssistantBreakdown data={breakdown}/>}
     {j.evidence!=null&&<details><summary>Evidence used (aggregate only)</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(j.evidence,null,2)}</pre></details>}
    </article>})}</div>}</details>
  </section>

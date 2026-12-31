@@ -224,3 +224,12 @@
 .supplierCandidate a{width:max-content;max-width:100%}
 .supplierCandidate details{padding:5px 0}
 @media(max-width:560px){.supplierCandidateHead{display:grid}.supplierCandidate a{width:100%}}
+/* A disabled approval is still a readable confirmation, never a blank button. */
+.shell .approvalStatusButton:disabled{opacity:1;color:#f4f7f6;border-color:#54716f;background:#243b42;cursor:default}
+.shell .approvalStatusMessage{margin:-3px 0 12px;padding:8px 11px;border-left:3px solid #b8d9c9;background:#13262d;color:#d9e8e3;font-size:13px}
+.assistantBreakdown{padding:10px;border:1px solid #304852;border-radius:10px;margin-top:6px;background:#0c1c23}
+.assistantBreakdown summary{color:var(--gold);font-weight:650;cursor:pointer;min-height:30px}
+.assistantBreakdown dl{margin:10px 0 0;display:grid;gap:10px}
+.assistantBreakdown dt{color:#e5efe9;font-weight:700;font-size:13px}
+.assistantBreakdown dd{margin:3px 0 0;color:var(--muted);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistantBreakdown dd ul{padding-left:18px;margin:0}
