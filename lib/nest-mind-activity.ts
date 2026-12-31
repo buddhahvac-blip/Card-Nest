@@ -1,3 +1,4 @@
+import {isSyntheticAssistantQA,isSyntheticAssistantRef,ASSISTANT_QA_DB_HOST,ASSISTANT_QA_DB_ROLE,ASSISTANT_QA_DB_NAME} from './nest-mind-synthetic-assistant-policy';
 import type {QuoteReview} from './nest-mind-commerce';
 import type {SupplierComparison} from './nest-mind-supplier';
 export type ActivitySummary={workflow:'profitability'|'supplier';outcome:string;offerCount:number;eligibleCount:number;marginBps:number|null};
@@ -25,17 +26,20 @@ export async function listCompletedRuns(query:ActivityQuery,ownerId:string):Prom
  return rows.map(row=>({requestId:String(row.request_id),workflow:row.workflow as ActivitySummary['workflow'],outcome:String(row.outcome),offerCount:Number(row.offer_count),eligibleCount:Number(row.eligible_count),marginBps:row.margin_bps===null?null:Number(row.margin_bps),completedAt:new Date(String(row.completed_at)).toISOString()}));
 }
 export function activityConnection(env:Record<string,string|undefined>):string|null{
+ const synthetic=isSyntheticAssistantQA(env);
+ if(isSyntheticAssistantRef(env)&&!synthetic)return null;
  // No default connection or production fallback; dedicated preview host must be explicitly pinned.
  if(env.VERCEL_ENV!=='preview'||env.NEST_MIND_ACTIVITY_ENABLED!=='true'||!env.NEST_MIND_ACTIVITY_DATABASE_URL||!env.NEST_MIND_ACTIVITY_EXPECTED_HOST)return null;
  try {
   const u=new URL(env.NEST_MIND_ACTIVITY_DATABASE_URL);
   // The isolated-only pilot must not require a live storefront database credential.
   const isolatedOnly=env.NEST_MIND_ISOLATED_ONLY==='true';
-  if(isolatedOnly&&(env.VERCEL_GIT_COMMIT_REF!=='nest-mind-commerce-pilot'||env.DATABASE_URL))return null;
+  if(isolatedOnly&&!synthetic&&(env.VERCEL_GIT_COMMIT_REF!=='nest-mind-commerce-pilot'||env.DATABASE_URL))return null;
   if(!env.DATABASE_URL&&!isolatedOnly)return null;
   const primary=env.DATABASE_URL?new URL(env.DATABASE_URL):null;
   const host=(value:string)=>value.toLowerCase().replace('-pooler.','.');
   if(!['postgres:','postgresql:'].includes(u.protocol)||!u.hostname.endsWith('.neon.tech')||u.hostname!==env.NEST_MIND_ACTIVITY_EXPECTED_HOST||(primary&&host(u.hostname)===host(primary.hostname)))return null;
+  if(synthetic&&(u.hostname!==ASSISTANT_QA_DB_HOST||u.pathname!=='/'+ASSISTANT_QA_DB_NAME||u.username!==ASSISTANT_QA_DB_ROLE))return null;
   u.searchParams.set('sslmode','verify-full');
   return u.toString();
  }catch{return null}

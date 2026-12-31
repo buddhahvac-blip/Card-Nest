@@ -27,7 +27,7 @@ export async function POST(req:Request,context:{params:Promise<{path:string[]}>}
  try{
   if(process.env.NEST_MIND_ISOLATED_ONLY==='true'){
    if(!isIsolatedPilotAuth(process.env))return json({error:'Isolated accounts unavailable'},503);
-   if(!permittedIsolatedAuthPost(path))return json({error:'Owner login only'},403);
+   if(!permittedIsolatedAuthPost(path,process.env))return json({error:'Owner login only'},403);
    const query=activityQuery();if(!query)return json({error:'Isolated rate limiter unavailable'},503);
    const key=isolatedAuthQuotaKey(req.headers.get('x-vercel-ip')||'unknown');
    // A separate, hashed pre-auth namespace in the existing restricted rate-limit table.
