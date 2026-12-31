@@ -7,6 +7,7 @@ import SupplierCompare from './supplier-compare';
 import SupplierInboxReview from './supplier-inbox-review';
 import SupplierDirectReview from './supplier-direct-review';
 import BusinessLedger from './business-ledger';
+import OwnerAlerts from './owner-alerts';
 import PricingReview from './pricing-review';
 import OperationsReview from './operations-review';
 import ActivityHistory from './activity-history';
@@ -19,8 +20,9 @@ import WhatnotObservation from './whatnot-observation';
 import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
 
-const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'records',label:'Finance and inventory',short:'Records',icon:ListChecks},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
+const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'alerts',label:'Owner alerts',short:'Alerts',icon:Activity},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'records',label:'Finance and inventory',short:'Records',icon:ListChecks},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
 const quickActions=[
+ {id:'alerts',title:'Owner alerts',description:'Review important recommendations and connect your phone.',icon:Activity},
  {id:'agents',title:'Organize work',description:'Prioritize tasks with the Operations Manager.',icon:ListChecks},
  {id:'suppliers',title:'Compare suppliers',description:'Review landed costs and eligible offers.',icon:PackageSearch},
  {id:'pricing',title:'Review market prices',description:'Compare market evidence and wholesale candidates.',icon:ChartNoAxesCombined},
@@ -82,6 +84,7 @@ export default function CommercePilot(){
   <div aria-live="polite">{queued&&<p>{queued}</p>}{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
   <div className={styles.panel} hidden={section!=='suppliers'}><SupplierDirectReview/><SupplierInboxReview/><SupplierCompare/></div>
   <div className={styles.panel} hidden={section!=='pricing'}><PricingReview/></div>
+  <div className={styles.panel} hidden={section!=='alerts'}><OwnerAlerts/></div>
   <div className={styles.panel} hidden={section!=='records'}><BusinessLedger/></div>
   <div className={styles.panel} hidden={section!=='activity'}><ActivityHistory/></div>
  </main>
