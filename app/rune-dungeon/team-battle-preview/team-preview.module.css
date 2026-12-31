@@ -55,3 +55,24 @@
  .result h2{font-size:20px}.tactics{padding:8px 10px}
 }
 @media(prefers-reduced-motion:reduce){.hp i{transition:none}}
+
+/* A battle should fit with its skill deck; formation uses a staggered front line. */
+@container (min-width:851px){
+ .battlefield{min-height:350px;padding:18px 12px 30px}
+ .formation{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .formation .combatant:last-child{grid-column:auto;width:100%;margin-top:0;order:0}
+ .formation .combatant:nth-of-type(2){margin-top:38px}
+ .actor{height:auto;aspect-ratio:1.01}
+ .portrait{width:min(100%,170px)}
+ .status strong{font-size:16px}
+ .dock{padding:10px 14px}.dockHeader{margin-bottom:7px}
+}
+@container (max-width:560px){
+ .battlefield{padding:7px 4px;gap:2px}
+ .actor{height:99px;aspect-ratio:auto}
+ .portrait{width:min(96%,98px)}
+ .formation h2{line-height:12px}
+ .status{gap:1px;padding:2px 3px}
+ .dock{padding:7px}.dockHeader{margin-bottom:6px}
+ .buttons{box-shadow:0 -7px 18px #041f2a66}
+}
