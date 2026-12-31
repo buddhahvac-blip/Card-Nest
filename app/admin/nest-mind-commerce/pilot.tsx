@@ -68,6 +68,7 @@ export default function CommercePilot(){
    <span className={styles.badge}><ShieldCheck aria-hidden="true"/>Private pilot</span>
   </header>
   <nav className={styles.tabs} aria-label="Meridian sections">{tabs.map(tab=><button key={tab.id} type="button" aria-label={tab.label} aria-pressed={section===tab.id} onClick={()=>selectSection(tab.id)}><tab.icon aria-hidden="true"/><span>{tab.short}</span></button>)}</nav>
+  <aside className={styles.colorGuide} aria-label="Status color guide"><strong>Color guide</strong><span className={styles.statusChip} data-state="ready">Green · approve / ready</span><span className={styles.statusChip} data-state="hold">Amber · waiting / review</span><span className={styles.statusChip} data-state="urgent">Red · important / blocked</span><span className={styles.statusChip} data-state="info">Blue · investigate / info</span></aside>
   <div className={styles.panel} hidden={section!=='overview'}>
    <div className={styles.sectionIntro}><div><h2>Business overview</h2><p>Review readiness and opportunities before taking action.</p></div></div>
    <div className={styles.summaryGrid}>

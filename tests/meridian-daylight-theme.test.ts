@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const root='app/admin/nest-mind-commerce/';
+const read=(s:string)=>readFileSync(root+s,'utf8');
+const css=read('pilot.module.css');
+const get=(k:string)=>{const m=css.match(new RegExp('--'+k+':(#[0-9a-fA-F]{6})'));assert.ok(m,'Missing semantic token '+k);return m[1]};
+const lum=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
+const contrast=(a:string,b:string)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+test('private daylight dashboard uses readable semantic colors plus text labels',()=>{
+ assert.match(css,/color-scheme:light/);
+ for(const k of ['success','review','blocked','info'])assert.ok(contrast(get(k+'-fg'),get(k+'-bg'))>=4.5,k+' status text contrast');
+ assert.ok(contrast('#ffffff','#18734a')>=4.5,'approve button contrast');
+ assert.ok(contrast(get('text'),get('base'))>=4.5,'main text contrast');
+ const pilot=read('pilot.tsx'),assistant=read('assistant-panel.tsx'),report=read('problem-solver.tsx'),alerts=read('owner-alerts.tsx');
+ for(const label of ['Green · approve / ready','Amber · waiting / review','Red · important / blocked','Blue · investigate / info'])assert.ok(pilot.includes(label));
+ assert.ok(assistant.includes('data-task-state={priorityStatus.state}'));
+ assert.ok(assistant.includes("i.level==='Do first'?'urgent':'hold'"));
+ assert.ok(report.includes('data-state={p.status}'));
+ assert.ok(report.includes('Approve and save private report'));
+ assert.ok(alerts.includes('data-bucket={d.bucket}'));
+});

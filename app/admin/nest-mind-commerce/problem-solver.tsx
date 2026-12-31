@@ -9,7 +9,7 @@ const title=(s:ProblemScope)=>s.intent==='investigate-supplier'?'General supplie
 function Report({report}: {report:ProblemReport}){
  const general=report.scope.intent==='investigate-supplier';
  return <div className={styles.assistantStack}>
-  <p><strong>{report.decision==='HELD'?'Held — evidence missing or ineligible':'Eligible for internal review only'}</strong> · {general?'General supplier review':`${report.scope.sku} · ${report.scope.quantity} unit(s) to ${report.scope.destinationRegion}`}</p>
+  <p><strong className={styles.statusChip} data-state={report.decision==='HELD'?'hold':'ready'}>{report.decision==='HELD'?'Held — evidence missing or ineligible':'Eligible for internal review only'}</strong> · {general?'General supplier review':`${report.scope.sku} · ${report.scope.quantity} unit(s) to ${report.scope.destinationRegion}`}</p>
   {!general&&<p>{report.marketReference?'Dated market reference (not actual sale): '+money(report.marketReference.unitCents)+' · '+report.marketReference.observedAt.slice(0,10):'Exact current market reference unavailable.'}</p>}
   {report.reasons.length>0&&<ul>{report.reasons.map(r=><li key={r}>{format(r)}</li>)}</ul>}
   {report.candidates.length===0?<p>No matching supplier evidence. Nothing confirmed.</p>:report.candidates.map(c=><article key={c.supplierId} className={styles.supplierCandidate}>
@@ -84,9 +84,9 @@ export default function ProblemSolver({active,chosenSupplier,onClearSupplier}:{a
    </form>
    <p aria-live="polite">{message}</p>
    <h4>Private investigation history ({sorted.length})</h4>{sorted.length===0?<p>No private investigations yet.</p>:sorted.map(p=><article className={styles.card} key={p.requestId}>
-    <h4>{title(p.scope)}</h4><p>{p.scope.intent==='investigate-supplier'?(p.preview.candidates[0]?.supplierName??p.scope.supplierId):p.scope.sku} · <strong>{p.status==='completed'?'Report saved':p.status==='blocked'?'Held / blocked':p.status==='queued'?'Approved, report queued':'Review proposal'}</strong> · {new Date(p.createdAt).toLocaleString()}</p>
+    <h4>{title(p.scope)}</h4><p>{p.scope.intent==='investigate-supplier'?(p.preview.candidates[0]?.supplierName??p.scope.supplierId):p.scope.sku} · <strong className={styles.statusChip} data-state={p.status}>{p.status==='completed'?'Report saved':p.status==='blocked'?'Held / blocked':p.status==='queued'?'Approved, report queued':'Review proposal'}</strong> · {new Date(p.createdAt).toLocaleString()}</p>
     {p.artifact?.kind==='blocked-private-task'?<p>{format(p.artifact.reason)}. Nothing outside this private task changed.</p>:<details open={p.requestId===focused||p.status==='proposed'}><summary>{p.artifact?.kind==='private-problem-report'?'Saved diagnostic and evidence':'Proposed report preview and evidence'}</summary><Report report={p.artifact?.kind==='private-problem-report'?p.artifact.report:p.preview}/></details>}
-    {p.status==='proposed'&&<><p>Approval expires {new Date(p.expiresAt).toLocaleTimeString()}. This approves only saving the shown private diagnostic.</p><button type="button" disabled={busy||Date.parse(p.expiresAt)<=Date.now()} onClick={()=>void execute(p)}>Approve and save private report</button></>}
+    {p.status==='proposed'&&<><p>Approval expires {new Date(p.expiresAt).toLocaleTimeString()}. This approves only saving the shown private diagnostic.</p><button className={styles.approveButton} type="button" disabled={busy||Date.parse(p.expiresAt)<=Date.now()} onClick={()=>void execute(p)}>Approve and save private report</button></>}
     {p.status==='queued'&&<button type="button" disabled={busy} onClick={()=>void execute(p)}>Finish approved private report</button>}
    </article>)}
   </>}
