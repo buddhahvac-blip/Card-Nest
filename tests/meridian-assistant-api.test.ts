@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {createAssistantHandlers} from '../lib/meridian-assistant-api';
+test('assistant API checks verified session, origin and exact approval before queueing',async()=>{
+ const origin='https://synthetic-meridian.invalid',requestId=randomUUID(),alertId=randomUUID();
+ const payload={requestId,alertId,intent:'draft-next-steps',source:'suggested',approved:true};
+ const request=(body:unknown,requestOrigin=origin)=>new Request(origin+'/api/admin/nest-mind-commerce/assistant',{method:'POST',headers:{origin:requestOrigin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ let verifiedOwner:{userId:string;verified:boolean}|null=null,allow=true,queries=0;
+ const api=createAssistantHandlers({owner:async()=>verifiedOwner,query:()=>async (_sql,params)=>{queries++;assert.deepEqual(params,['demo-owner',requestId,'draft-next-steps',alertId,true,'suggested']);return {rows:[{request_id:requestId,status:'queued'}]}},allow:async()=>allow});
+ assert.equal((await api.GET()).status,403);
+ assert.equal((await api.POST(request(payload))).status,403);
+ verifiedOwner={userId:'demo-owner',verified:false};assert.equal((await api.POST(request(payload))).status,403);
+ verifiedOwner.verified=true;
+ assert.equal((await api.POST(request({...payload,approved:false}))).status,400);
+ assert.equal((await api.POST(request(payload,'https://wrong.invalid'))).status,403);
+ assert.equal((await api.POST(request({...payload,arbitraryText:'external action'}))).status,400);
+ allow=false;assert.equal((await api.POST(request(payload))).status,429);
+ assert.equal(queries,0);
+ allow=true;const result=await api.POST(request(payload));assert.equal(result.status,202);assert.equal((await result.json()).request_id,requestId);assert.equal(queries,1);assert.equal(result.headers.get('Cache-Control'),'no-store');
+});

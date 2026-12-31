@@ -1,5 +1,5 @@
 'use client';
-import {useRef,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {LayoutDashboard,Bot,PackageSearch,Calculator,History,Radar,ShieldCheck,Target,ListChecks,ChevronRight,ArrowUpRight,Activity,ChartNoAxesCombined} from 'lucide-react';
 import {COMMERCE_AGENTS,COST_FIELDS,type QuoteReview,type CommerceQuote} from '@/lib/nest-mind-commerce';
 import styles from './pilot.module.css';
@@ -8,6 +8,7 @@ import SupplierInboxReview from './supplier-inbox-review';
 import SupplierDirectReview from './supplier-direct-review';
 import BusinessLedger from './business-ledger';
 import OwnerAlerts from './owner-alerts';
+import AssistantPanel from './assistant-panel';
 import PricingReview from './pricing-review';
 import OperationsReview from './operations-review';
 import ActivityHistory from './activity-history';
@@ -20,8 +21,9 @@ import WhatnotObservation from './whatnot-observation';
 import {submitAnalysis,type AnalysisRequest} from './analysis-submit';
 import type {AuditStatus} from '@/lib/nest-mind-activity';
 
-const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'alerts',label:'Owner alerts',short:'Alerts',icon:Activity},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'records',label:'Finance and inventory',short:'Records',icon:ListChecks},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
+const tabs=[{id:'overview',label:'Overview',short:'Overview',icon:LayoutDashboard},{id:'assistant',label:'Ask Meridian',short:'Assistant',icon:Bot},{id:'alerts',label:'Owner alerts',short:'Alerts',icon:Activity},{id:'agents',label:'AI agents',short:'Agents',icon:Bot},{id:'suppliers',label:'Suppliers',short:'Suppliers',icon:PackageSearch},{id:'pricing',label:'Pricing review',short:'Pricing',icon:ChartNoAxesCombined},{id:'records',label:'Finance and inventory',short:'Records',icon:ListChecks},{id:'profit',label:'Profit check',short:'Profit',icon:Calculator},{id:'activity',label:'Activity log',short:'Activity',icon:History}] as const;
 const quickActions=[
+ {id:'assistant',title:'Ask Meridian',description:'Queue a private business task for your local computer.',icon:Bot},
  {id:'alerts',title:'Owner alerts',description:'Review important recommendations and connect your phone.',icon:Activity},
  {id:'agents',title:'Organize work',description:'Prioritize tasks with the Operations Manager.',icon:ListChecks},
  {id:'suppliers',title:'Compare suppliers',description:'Review landed costs and eligible offers.',icon:PackageSearch},
@@ -39,6 +41,7 @@ function cents(value:string){if(!/^\d{1,7}(\.\d{1,2})?$/.test(value))throw new E
 
 export default function CommercePilot(){
  const [section,setSection]=useState<Section>('overview');
+ useEffect(()=>{if(new URLSearchParams(window.location.search).has('assistantAlert'))setSection('assistant')},[]);
  function selectSection(next:Section){setSection(next);window.scrollTo({top:0,behavior:'instant'})}
  const manualCount=COMMERCE_AGENTS.filter(agent=>agent.state==='manual-ready').length;
  const [values,setValues]=useState<Record<string,string>>(()=>Object.fromEntries(fields.map(([key])=>[key,''])));
@@ -84,6 +87,7 @@ export default function CommercePilot(){
   <div aria-live="polite">{queued&&<p>{queued}</p>}{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
   <div className={styles.panel} hidden={section!=='suppliers'}><SupplierDirectReview/><SupplierInboxReview/><SupplierCompare/></div>
   <div className={styles.panel} hidden={section!=='pricing'}><PricingReview/></div>
+  <div className={styles.panel} hidden={section!=='assistant'}><AssistantPanel active={section==='assistant'}/></div>
   <div className={styles.panel} hidden={section!=='alerts'}><OwnerAlerts/></div>
   <div className={styles.panel} hidden={section!=='records'}><BusinessLedger/></div>
   <div className={styles.panel} hidden={section!=='activity'}><ActivityHistory/></div>
