@@ -13,6 +13,9 @@ export const onePieceMarketCents:Readonly<Partial<Record<string,number>>>={
  'EN-ST-35':1181,'EN-ST-36':1059
 };
 export const featuredSourcingSkus=['EN-OP-18','EN-EB-05','EN-OP-17','EN-OP-18-SP','EN-EB-05-SP','EN-DP-13','EN-OP-16','EN-OP-15'] as const;
+// Prioritize recent, lower-ticket products with named market evidence. Older premium
+// boxes, unmatched Japanese references and unverified tins remain in owner review.
+export const customerSourcingSkus:readonly string[]=[...featuredSourcingSkus,'EN-OP-14','EN-OP-12','EN-OP-10','EN-SET-SAIL','EN-ST-31','EN-ST-32','EN-ST-35','EN-ST-36'];
 const marketMoney=(v:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v/100);
 const request=(name:string)=>'mailto:cardnestsupport@gmail.com?subject='+encodeURIComponent('NestRune One Piece sourcing inquiry: '+name)+'&body='+encodeURIComponent('Hello NestRune, please confirm exact product, stock, final quoted price, shipping destination and estimated delivery before any payment for '+name+'.');
 const official='https://en.onepiece-cardgame.com/products/';
@@ -38,11 +41,11 @@ export const onePieceMerchCandidates=[
  {code:'OP-MERCH-10',name:'Luffy & Bonney Playmat and Card Set',category:'Playmats',brand:'Bandai',size:'Event edition; limited quantities',source:'https://www.bandaicardgames-fest.com/26-27/en/orlando/products/510.html',reference:4300}
 ] as const;
 export default function OnePieceSourcingCatalog(){
- const products=retailCatalog.filter(p=>p.game==='One Piece');
+ const products=retailCatalog.filter(p=>p.game==='One Piece'&&customerSourcingSkus.includes(p.sku));
  const order=(sku:string)=>{const i=featuredSourcingSkus.indexOf(sku as typeof featuredSourcingSkus[number]);return i<0?100:i};
  const sorted=[...products].sort((a,b)=>order(a.sku)-order(b.sku));
  return <section className="op-sourcing" id="sourcing-catalog" aria-labelledby="op-sourcing-title">
-  <div className="op-sourcing-head"><div><small>EXPLORE THE COLLECTION · SOURCING ON REQUEST</small><h2 id="op-sourcing-title">One Piece product catalog</h2><p>Discover English and Japanese sealed products beyond our local collection. Availability, final price and fulfillment are confirmed by quote. No stock or supplier-direct shipping is promised.</p></div><a href="#local-inventory" className="op-inquiry">View local collection ↓</a></div>
+  <div className="op-sourcing-head"><div><small>EXPLORE THE COLLECTION · SOURCING ON REQUEST</small><h2 id="op-sourcing-title">One Piece product catalog</h2><p>Discover recent English sealed card products and licensed collectibles. Availability, final price and fulfillment are confirmed by quote. No stock or supplier-direct shipping is promised.</p></div><a href="#one-piece-accessories" className="op-inquiry">Explore accessories ↓</a></div>
   <div className="op-source-note"><strong>Recent collector interest:</strong> OP-18 led One Piece sealed sales in TCGplayer's November 2026 report. OP-17 and EB-05 are also worth watching. <a href="https://seller.tcgplayer.com/blog/top-selling-sealed-products-november-2026" target="_blank" rel="noreferrer">Demand source ↗</a></div>
   <div className="op-source-grid">
     {sorted.map(p=>{const image=retailProductPhotos[p.sku];const market=onePieceMarketCents[p.sku];const hot=order(p.sku)<100;return <article key={p.sku} className="op-source-card" data-source-sku={p.sku}>
@@ -59,7 +62,7 @@ export default function OnePieceSourcingCatalog(){
   </div>
   <h3 className="op-source-subhead">On the horizon</h3><p>Upcoming releases to watch, not available orders or preorders.</p>
   <div className="op-source-new">{upcoming.map(p=><article key={p.code} className="op-source-card"><div className="op-source-copy"><small>UPCOMING · {p.code}</small><h3>{p.name}</h3><p>Scheduled {p.release}</p><a href={p.official} target="_blank" rel="noreferrer">Official release &amp; artwork ↗</a><span className="op-source-held">Watchlist only · no order or payment</span></div></article>)}</div>
-  <h3 className="op-source-subhead">Accessories, toys &amp; gifts</h3><p>Explore officially identified merchandise for collectors and players. These are sourcing candidates, not stock listings; shipping, price and age suitability must be confirmed.</p>
+  <h3 id="one-piece-accessories" className="op-source-subhead">Accessories, toys &amp; gifts</h3><p>Explore officially identified merchandise for collectors and players. These are sourcing candidates, not stock listings; shipping, price and age suitability must be confirmed.</p>
   <div className="op-source-grid op-source-merch">{onePieceMerchCandidates.map(p=><article key={p.code} className="op-source-card" data-merch-sku={p.code}><div className="op-merch-marker" aria-hidden="true"><span>{p.category==='Playmats'?'◇':p.category==='Figures & toys'?'✦':'♡'}</span><small>{p.category}</small></div><div className="op-source-copy"><small>{p.brand} · {p.category}</small><h3>{p.name}</h3><p>{p.size}</p>{p.reference!==null&&<div className="op-source-market"><small>{p.brand==='Bandai'?'MANUFACTURER MSRP':'BRAND RETAIL REFERENCE'} · USD</small><strong>{marketMoney(p.reference)}</strong><time>Dec 30, 2026 · not a NestRune offer</time></div>}<a href={p.source} target="_blank" rel="noreferrer">Product details &amp; official art ↗</a><span className="op-source-held">Supplier terms and image permission pending</span><a className="op-inquiry" href={request(p.code+' · '+p.name+' · '+p.brand)}>Request a quote ↗</a></div></article>)}</div>
   <p className="op-source-caption">Existing catalog imagery is packaging reference material, not photos of current inventory; rights remain with their respective owners. New product art is linked to its official reference while permission is pending. Market data is historical, not a guarantee of current prices or supplier costs.</p>
  </section>;
