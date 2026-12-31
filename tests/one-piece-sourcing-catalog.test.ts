@@ -16,3 +16,15 @@ test('One Piece expansion preserves archived inventory records while replacing t
  assert.match(source,/Supplier terms and image permission pending/);
  assert.doesNotMatch(source,/\b(?:buy now|add to cart)\b/i);
 });
+
+test('customer catalogue shows sourced estimates and dated market references without enabling checkout',()=>{
+ const source=readFileSync('app/one-piece-collectibles/sourcing-catalog.tsx','utf8');
+ assert.match(source,/NESTRUNE PRICE · USD/);
+ assert.match(source,/marketMoney\(p.shelfCents\)/);
+ assert.match(source,/Estimate · final price confirmed by quote/);
+ assert.match(source,/Pending verified supplier price/);
+ assert.match(source,/MARKET REFERENCE · USD/);
+ assert.match(source,/dateTime=\{onePieceMarketDate\}/);
+ const css=readFileSync('app/home-experience.css','utf8');
+ assert.match(css,/\.op-source-photo img\{[^}]*object-fit:contain/);
+});
