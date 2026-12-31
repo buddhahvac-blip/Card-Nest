@@ -1,50 +1,112 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type RefObject} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import {ArrowRight,HeartPulse,Shield,Sparkles,Swords,Zap,Target} from 'lucide-react';
 import {seasonCard,themeColors} from '@/lib/season-manifest';
 import commonArt from '@/data/common-master-art.json';
 import {RUNE_DUNGEON_FLOORS,dungeonEnemyRotations,worldFloorNumber,runeWorld} from '@/lib/rune-dungeon';
 import {teamBattleStart,teamResolve,teamSuggest,teamTargets,teamMoveInfo,type TeamState,type TeamFighter,type TeamCommand,type TeamMove,type TeamEvent} from '@/lib/rune-team-battle';
+import {ArenaEnvironment,AmbientParticles,BossEntrance,GreatNest,FloatingCombatText,battleStyles,type BattleEffect} from '../../battle-fx';
+import {ThemeAttack,ThemeSupport,themeInk,fxTheme} from '../../theme-combat-fx';
 import styles from './team-preview.module.css';
+
 const art=commonArt as Record<string,string>;
 const roster=Object.keys(art).map(id=>seasonCard(id)!).filter(Boolean);
 const rotations=dungeonEnemyRotations(roster,'team-preview-v1');
 const START=['tidefin-003','reserved-047','shadowclaw-007'];
 const MOVES:TeamMove[]=['strike','skill','special','guard'];
 function newBattle(floor:number,team:string[]){return teamBattleStart(floor,team,rotations[String(floor)]);}
-function FighterCard({fighter,fx}:{fighter:TeamFighter;fx:TeamEvent|null}){const c=seasonCard(fighter.id)!;return <div className={styles.fighter} data-down={fighter.hp===0} data-fx-role={fx?.target===fighter.key?'target':fx?.actor===fighter.key?'actor':undefined} data-fx-kind={fx&&(fx.actor===fighter.key||fx.target===fighter.key)?fx.kind:undefined} data-side={fighter.key.startsWith('player')?'player':'enemy'} style={{borderColor:themeColors[c.theme]}}>
- <div className={styles.picture}><Image src={art[c.id]||c.avatarUrl||'/art/nestrune-card-back.svg'} alt={c.name+' Guardian'} fill sizes="(max-width: 620px) 27vw, 150px" style={{objectFit:'contain'}}/></div>
- {fx?.target===fighter.key&&<div key={fx.actor+":"+fx.target+":"+fx.kind} className={styles.damageFx} aria-hidden="true">{fx.kind==='damage'?(fx.amount?'−'+fx.amount: 'BLOCKED'):fx.kind==='heal'?'+'+fx.amount+' HP':fx.kind==='guard'?'+'+fx.amount+' GUARD':fx.kind==='haste'?'HASTE':'EXPOSED'}</div>}<div className={styles.fighterCopy}><small>{c.theme} · {c.battleClass}</small><strong>{c.name}</strong><div className={styles.hp} aria-label={fighter.hp+' of '+fighter.maxHp+' HP'}><i style={{width:100*fighter.hp/fighter.maxHp+'%'}}/></div><span>{fighter.hp} / {fighter.maxHp} HP · {fighter.energy} energy</span>{fighter.exposed&&<b>Exposed</b>}{fighter.hp===0&&<b>Resting</b>}</div>
- </div>}
+function asEffect(event:TeamEvent,state:TeamState):BattleEffect{
+ const actor=[...state.player,...state.enemy].find(f=>f.key===event.actor)!;
+ return {kind:event.kind==='damage'?'attack':event.kind==='guard'?'shield':event.kind==='haste'?'speed':event.kind==='expose'?'debuff':'heal',side:event.actor.startsWith('player')?'you':'rival',theme:seasonCard(actor.id)!.theme,amount:event.amount,blocked:event.blocked,variant:event.variant,label:event.label};
+}
+function TeamEffects({event,state,stageRef}:{event:TeamEvent|null;state:TeamState;stageRef:RefObject<HTMLDivElement|null>}){
+ const [points,setPoints]=useState<{from:{x:number;y:number};to:{x:number;y:number}}|null>(null);
+ useLayoutEffect(()=>{
+  if(!event||!stageRef.current){setPoints(null);return}
+  const stage=stageRef.current,measure=()=>{const b=stage.getBoundingClientRect();
+   const point=(key:string)=>{const a=stage.querySelector(`[data-guardian-anchor="${key}"]`)?.getBoundingClientRect();return a?{x:a.left-b.left+a.width/2,y:a.top-b.top+a.height*.45}:{x:b.width/2,y:b.height/2}};
+   setPoints({from:point(event.actor),to:point(event.target)})};
+  measure();const ro=new ResizeObserver(measure);ro.observe(stage);return()=>ro.disconnect();
+ },[event,stageRef]);
+ if(!event||!points)return null;
+ const effect=asEffect(event,state);
+ return <div className={battleStyles.fxLayer} aria-hidden="true" data-kind={effect.kind} data-theme={effect.theme} data-variant={effect.variant||'ability'} style={{'--fx-color':themeInk[fxTheme(effect.theme)]} as CSSProperties}>
+  <div className={battleStyles.cinematicVignette}/><div className={battleStyles.abilityBanner}><span>{effect.variant==='special'?'SIGNATURE ABILITY':event.kind==='damage'?'ATTACK':event.kind==='guard'?'GUARDIAN DEFENSE':'RUNE EFFECT'}</span><strong>{event.label}</strong></div>
+  {effect.kind==='attack'&&<ThemeAttack from={points.from} to={points.to} theme={effect.theme} variant={effect.variant}/>}
+  <div className={battleStyles.target} style={{left:points.to.x,top:points.to.y}}>{event.kind!=='damage'&&<ThemeSupport theme={effect.theme} kind={effect.kind as 'heal'|'shield'|'speed'|'debuff'}/>}<FloatingCombatText effect={effect}/></div>
+ </div>
+}
+function Combatant({fighter,fx,selected,legalTarget,targeted,onClick,disabled}:{fighter:TeamFighter;fx:TeamEvent|null;selected:boolean;legalTarget:boolean;targeted:boolean;onClick:()=>void;disabled:boolean}){
+ const c=seasonCard(fighter.id)!,side=fighter.key.startsWith('player')?'you':'rival';
+ const motion=fx?.actor===fighter.key?(fx.kind==='damage'?(fx.variant==='special'?'special':fx.variant==='strike'?'attack':'cast'):fx.kind==='guard'?'guard':fx.kind==='heal'?'heal':'cast'):fx?.target===fighter.key&&fx.kind==='damage'?'hit':undefined;
+ return <button type="button" className={styles.combatant} disabled={disabled||fighter.hp===0} data-down={fighter.hp===0} data-selected={selected} data-targeted={targeted} data-legal-target={legalTarget} aria-label={(side==='you'?'Your ':'Rival ')+c.name+(selected?', selected':'')+(targeted?', target':'')+', '+fighter.hp+' of '+fighter.maxHp+' HP'} onClick={onClick} style={{'--aura':themeColors[c.theme]} as CSSProperties}>
+  <div className={`${styles.actor} ${battleStyles.fighter}`} data-theme={c.theme} data-battle-side={side} data-motion={motion} data-guard={fighter.guard>0}>
+   <span className={styles.aura} aria-hidden="true"/><div data-guardian-anchor={fighter.key} className={styles.portrait}><Image unoptimized src={art[c.id]||c.avatarUrl||'/art/nestrune-card-back.svg'} alt={c.name+' battle avatar'} fill sizes="(max-width: 560px) 30vw, 200px" priority style={{objectFit:'cover'}}/></div>
+   {targeted&&<span className={styles.targetRing}><Target size={22}/></span>}
+  </div>
+  <div className={styles.status}><strong>{c.name}</strong><small style={{color:themeColors[c.theme]}}>{c.theme} · {c.battleClass}</small><div className={styles.hp}><i style={{width:100*fighter.hp/fighter.maxHp+'%'}}/></div><span>{fighter.hp}/{fighter.maxHp} HP · {fighter.energy} Runes</span>{fighter.exposed&&<b>Exposed</b>}{fighter.hp===0&&<b>Resting</b>}</div>
+ </button>
+}
+const effectHelp:Record<string,string>={damage:'Damage a rival',guard:'Shield an ally this round',heal:'Restore an ally’s HP',haste:'Speed up an ally next round',expose:'Slow a rival; next hit +25%'};
 export default function TeamBattlePreview(){
  const [floor,setFloor]=useState(1),[team,setTeam]=useState<string[]>(START),[state,setState]=useState<TeamState>(()=>newBattle(1,START)),[commands,setCommands]=useState<TeamCommand[]>(()=>teamSuggest(newBattle(1,START),'player')),[error,setError]=useState('');
- const [fx,setFx]=useState<TeamEvent|null>(null),[busy,setBusy]=useState(false),[cinematic,setCinematic]=useState(true);
+ const [display,setDisplay]=useState<TeamState|null>(null);
+ const [fx,setFx]=useState<TeamEvent|null>(null),[busy,setBusy]=useState(false),[cinematic,setCinematic]=useState(true),[chosen,setChosen]=useState('player:0'),[targeting,setTargeting]=useState(false);
  const [mobilePreview,setMobilePreview]=useState(false),[setupOpen,setSetupOpen]=useState(false);
- const arenaRef=useRef<HTMLElement>(null);
- const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
+ const stageRef=useRef<HTMLDivElement>(null),arenaRef=useRef<HTMLElement>(null);
+ const timers=useRef<ReturnType<typeof setTimeout>[]>([]),pending=useRef<(()=>void)|null>(null);
  useEffect(()=>()=>{timers.current.forEach(clearTimeout)},[]);
  const floorData=RUNE_DUNGEON_FLOORS.find(f=>f.floor===state.floor)!;
- const intents=state.status==='playing'?teamSuggest(state,'enemy'):[];
- function launch(n=floor){if(busy)return;try{const next=newBattle(n,team);setState(next);setCommands(teamSuggest(next,'player'));setError('');setFloor(n);setSetupOpen(false);requestAnimationFrame(()=>arenaRef.current?.scrollIntoView({behavior:'instant',block:'start'}))}catch(e){setError(e instanceof Error?e.message:'Choose three Guardians.');}}
- function update(actor:TeamFighter,move:TeamMove,target?:string){if(busy)return;const available=teamTargets(state,actor,move);if(!available.length)return;setCommands(old=>old.map(c=>c.actor===actor.key?{actor:actor.key,move,target:target||available[0].key}:c));}
+ const visible=display||state;
+ const world=runeWorld(floorData.world),intents=state.status==='playing'?teamSuggest(state,'enemy'):[];
+ const active=state.player.find(f=>f.key===chosen&&f.hp>0)||state.player.find(f=>f.hp>0),activeCommand=commands.find(c=>c.actor===active?.key);
+ const legal=active&&activeCommand?teamTargets(state,active,activeCommand.move):[];
+ function launch(n=floor){if(busy)return;try{const next=newBattle(n,team);setState(next);setCommands(teamSuggest(next,'player'));setError('');setFloor(n);setChosen('player:0');setTargeting(false);setSetupOpen(false);requestAnimationFrame(()=>arenaRef.current?.scrollIntoView({behavior:'instant',block:'start'}))}catch(e){setError(e instanceof Error?e.message:'Choose three Guardians.');}}
+ function chooseMove(move:TeamMove){if(busy||!active||!teamMoveInfo(active,move).ready)return;const targets=teamTargets(state,active,move);if(!targets.length)return;const prior=targets.find(t=>t.key===activeCommand?.target);setCommands(old=>old.map(c=>c.actor===active.key?{actor:active.key,move,target:prior?.key||targets[0].key}:c));setTargeting(true)}
+ function tap(f:TeamFighter){
+  if(busy||state.status!=='playing'||f.hp===0)return;
+  if(active&&activeCommand&&legal.some(t=>t.key===f.key)&&(targeting||f.key.startsWith('enemy'))){setCommands(old=>old.map(c=>c.actor===active.key?{...c,target:f.key}:c));setTargeting(false);return;}
+  if(f.key.startsWith('player')){setChosen(f.key);setTargeting(false);}
+ }
  function resolve(){
   if(busy)return;
-  try{const next=teamResolve(state,commands);setError('');
-   const finish=()=>{setState(next);setCommands(next.status==='playing'?teamSuggest(next,'player'):[]);setFx(null);setBusy(false);timers.current=[]};
+  try{const next=teamResolve(state,commands);setError('');setTargeting(false);
+   const finish=()=>{timers.current.forEach(clearTimeout);timers.current=[];pending.current=null;setState(next);setCommands(next.status==='playing'?teamSuggest(next,'player'):[]);setFx(null);setDisplay(null);setBusy(false);setChosen(next.player.find(f=>f.hp>0)?.key||'player:0')};
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!cinematic||!next.events.length){finish();return;}
-   setBusy(true);next.events.forEach((event,i)=>{timers.current.push(setTimeout(()=>setFx(event),i*260))});
-   timers.current.push(setTimeout(finish,next.events.length*260));
+   pending.current=finish;setDisplay(state);setBusy(true);let delay=0;
+   for(const event of next.events){
+    timers.current.push(setTimeout(()=>setFx(event),delay));
+    timers.current.push(setTimeout(()=>setDisplay(current=>{
+     if(!current)return current;
+     const update=(f:TeamFighter)=>({...f,...(f.key===event.actor&&event.actorEnergy!==undefined?{energy:event.actorEnergy}:{}),...(f.key===event.target?{...(event.targetHp!==undefined?{hp:event.targetHp}:{}),...(event.targetGuard!==undefined?{guard:event.targetGuard}:{})}:{})});
+     return {...current,player:current.player.map(update),enemy:current.enemy.map(update)};
+    }),delay+(event.variant==='special'?410:330)));
+    delay+=event.variant==='special'?850:680;
+   }
+   timers.current.push(setTimeout(finish,delay));
   }catch(e){setError(e instanceof Error?e.message:'Check your moves.');}
  }
- return <div className={styles.previewShell} data-phone-preview={mobilePreview}><main className={styles.lab}><header className={styles.header}><Link href="/">✧ NestRune</Link><Link href="/rune-dungeon">Back to Rune Dungeon</Link><span>PLAYTEST · NO REWARDS</span><button type="button" className={styles.phoneToggle} aria-pressed={mobilePreview} onClick={()=>setMobilePreview(v=>!v)}>{mobilePreview?'Full-width preview':'Phone-width preview'}</button></header>
- <section className={styles.intro} style={{backgroundImage:`linear-gradient(90deg,#092d34ee,#092d3499),url(${runeWorld(floorData.world).coverArt})`}}><Image className={styles.crest} src="/brand/nestrune-crest.webp" alt="Official NestRune gold crest" width={164} height={164}/><small>RUNE DUNGEON · TEAM COMBAT LAB</small><h1>Three Guardians. One team.</h1><p>All six Guardians share the arena. Choose each Guardian's skill and target, then resolve the round. The fastest Guardians act first. Healing and shielding can support teammates; exposing a rival sets up the next attack.</p><div className={styles.tags}><span>No timers</span><span>No paid advantages</span><span>Practice only</span></div></section>
- <details className={styles.setup} open={setupOpen} onToggle={e=>setSetupOpen(e.currentTarget.open)}><summary>Choose your team and level</summary><p>Pick three distinct Guardians. A Striker, Disruptor and Support make a useful first team.</p><div className={styles.setupGrid}><label>Dungeon level<select disabled={busy} value={floor} onChange={e=>setFloor(Number(e.target.value))}>{RUNE_DUNGEON_FLOORS.map(f=><option key={f.floor} value={f.floor}>{runeWorld(f.world).name} · Level {worldFloorNumber(f.floor)}{f.boss||f.worldBoss?' · Boss':''}</option>)}</select></label>{team.map((id,i)=><label key={i}>Guardian {i+1}<select disabled={busy} value={id} onChange={e=>setTeam(t=>t.map((x,j)=>j===i?e.target.value:x))}>{roster.map(c=><option key={c.id} value={c.id} disabled={team.includes(c.id)&&c.id!==id}>{c.name} · {c.battleClass}</option>)}</select></label>)}</div><button type="button" disabled={busy} onClick={()=>launch()}>Start / restart encounter</button></details>
- <section className={styles.arena} ref={arenaRef}><div className={styles.arenaTitle}><div><small>{runeWorld(floorData.world).name.toUpperCase()} · LEVEL {worldFloorNumber(state.floor)}</small><h2>{floorData.name}</h2></div><b>{busy?'Resolving round…':state.status==='playing'?'Round '+state.round:state.status==='won'?'Victory!':'Try again'}</b></div>
- {(floorData.boss||floorData.worldBoss)&&state.round===1&&<div className={styles.bossBanner}>✧ BOSS ENCOUNTER · PLAN YOUR TEAM ✧</div>}<h3>Rival Guardians</h3><div className={styles.fighterGrid}>{state.enemy.map(f=><FighterCard key={f.key} fighter={f} fx={fx}/>)}</div>
- {intents.length>0&&<div className={styles.intents}><strong>Rival plans</strong>{intents.map(c=><small key={c.actor}>{seasonCard(state.enemy.find(f=>f.key===c.actor)!.id)!.name}: {teamMoveInfo(state.enemy.find(f=>f.key===c.actor)!,c.move).label} → {seasonCard([...state.enemy,...state.player].find(f=>f.key===c.target)!.id)!.name}</small>)}</div>}
- <div className={styles.divider}>✧ YOUR TEAM ✧</div><div className={styles.fighterGrid}>{state.player.map(f=><FighterCard key={f.key} fighter={f} fx={fx}/>)}</div>
- {state.status==='playing'?<><h3>Plan your round</h3><div className={styles.commands}>{state.player.filter(f=>f.hp>0).map(f=>{const cmd=commands.find(c=>c.actor===f.key);if(!cmd)return null;const card=seasonCard(f.id)!;return <div key={f.key} className={styles.command}><strong>{card.name}</strong><label>Skill<select disabled={busy} aria-label={card.name+' skill'} value={cmd.move} onChange={e=>update(f,e.target.value as TeamMove)}>{MOVES.map(move=>{const m=teamMoveInfo(f,move);return <option key={move} value={move} disabled={!m.ready}>{m.label}{m.cost?' · '+m.cost+' energy':''}{!m.ready?' · unavailable':''}</option>})}</select></label><label>Target<select disabled={busy} aria-label={card.name+' target'} value={cmd.target} onChange={e=>update(f,cmd.move,e.target.value)}>{teamTargets(state,f,cmd.move).map(t=><option key={t.key} value={t.key}>{seasonCard(t.id)!.name} · {t.hp} HP</option>)}</select></label><small>{teamMoveInfo(f,cmd.move).effect.toUpperCase()}</small></div>})}</div><div className={styles.buttons}><button className={styles.secondary} disabled={busy} aria-pressed={cinematic} onClick={()=>setCinematic(x=>!x)}>{cinematic?'Cinematic effects: on':'Cinematic effects: off'}</button><button className={styles.secondary} disabled={busy} onClick={()=>setCommands(teamSuggest(state,'player'))}>Suggest moves</button><button type="button" disabled={busy} onClick={resolve}>{busy?'Resolving…':'Resolve round →'}</button></div></>:<div className={styles.result}><h3>{state.status==='won'?'Your whole team won!':'Your team needs a new plan.'}</h3><button onClick={()=>launch(state.floor)}>Retry level</button>{state.status==='won'&&worldFloorNumber(state.floor)<10&&<button onClick={()=>launch(state.floor+1)}>Next level →</button>}</div>}
- {error&&<p role="alert">{error}</p>}<div className={styles.log} role="status" aria-live="polite"><strong>Round recap</strong>{state.log.map((entry,i)=><p key={i}>{entry}</p>)}</div>
- </section><footer>Independent gameplay preview. No account changes, Rune Energy, pack rewards, payments or production gameplay changes.</footer></main></div>;
+ return <div className={styles.previewShell} data-phone-preview={mobilePreview}><main className={styles.lab}>
+ <header className={styles.header}><Link href="/"><Image src="/brand/nestrune-crest.webp" alt="Official NestRune gold crest" width={42} height={42}/> NestRune</Link><span>RUNE DUNGEON · TEAM COMBAT PLAYTEST</span><Link href="/rune-dungeon">Dungeon map</Link><button type="button" className={styles.phoneToggle} aria-pressed={mobilePreview} onClick={()=>setMobilePreview(v=>!v)}>{mobilePreview?'Full-width preview':'Phone-width preview'}</button></header>
+ <details className={styles.setup} open={setupOpen} onToggle={e=>setSetupOpen(e.currentTarget.open)}><summary>Choose your team and level</summary><p>Pick three Guardians. Try a Striker, Disruptor and Support for a balanced team.</p><div className={styles.setupGrid}><label>Dungeon level<select disabled={busy} value={floor} onChange={e=>setFloor(Number(e.target.value))}>{RUNE_DUNGEON_FLOORS.map(f=><option key={f.floor} value={f.floor}>{runeWorld(f.world).name} · Level {worldFloorNumber(f.floor)}{f.boss||f.worldBoss?' · Boss':''}</option>)}</select></label>{team.map((id,i)=><label key={i}>Guardian {i+1}<select disabled={busy} value={id} onChange={e=>setTeam(t=>t.map((x,j)=>j===i?e.target.value:x))}>{roster.map(c=><option key={c.id} value={c.id} disabled={team.includes(c.id)&&c.id!==id}>{c.name} · {c.battleClass}</option>)}</select></label>)}</div><button type="button" disabled={busy} onClick={()=>launch()}>Enter encounter <ArrowRight size={17}/></button></details>
+ <section ref={arenaRef} className={styles.arena}>
+ <div className={styles.arenaTitle}><div><small>{world.name.toUpperCase()} · LEVEL {worldFloorNumber(state.floor)}</small><h1>{floorData.name}</h1></div><div><strong>{busy?'Guardians in motion…':state.status==='playing'?'Round '+state.round:state.status==='won'?'Victory!':'Try again'}</strong><small>3 VS 3 · PRACTICE ONLY</small></div></div>
+ <div ref={stageRef} className={`${styles.battlefield} ${battleStyles.arena}`} data-fx={fx?asEffect(fx,state).kind:'idle'} data-variant={fx?.variant}>
+ <ArenaEnvironment world={floorData.world}/><AmbientParticles world={floorData.world}/>
+ {(floorData.boss||floorData.worldBoss)&&state.round===1&&<BossEntrance name={floorData.name} theme={seasonCard(state.enemy[0].id)!.theme}/>}
+ <div className={styles.formation} data-side="player"><h2>YOUR GUARDIANS</h2>{visible.player.map(f=><Combatant key={f.key} fighter={f} fx={fx} selected={active?.key===f.key} legalTarget={targeting&&legal.some(t=>t.key===f.key)} targeted={activeCommand?.target===f.key} disabled={busy||state.status!=='playing'} onClick={()=>tap(f)}/>)}</div>
+ <div className={styles.center}><GreatNest/><strong>VS</strong><small>{world.name}</small></div>
+ <div className={styles.formation} data-side="enemy"><h2>RIVAL GUARDIANS</h2>{visible.enemy.map(f=><Combatant key={f.key} fighter={f} fx={fx} selected={false} legalTarget={targeting&&legal.some(t=>t.key===f.key)} targeted={activeCommand?.target===f.key} disabled={busy||state.status!=='playing'} onClick={()=>tap(f)}/>)}</div>
+ <TeamEffects key={fx?fx.actor+':'+fx.target+':'+fx.kind:'idle'} event={fx} state={state} stageRef={stageRef}/>
+ </div>
+ {state.status==='playing'&&active&&activeCommand?<div className={styles.dock}>
+ <div className={styles.dockHeader}><div><span>COMMAND · {seasonCard(active.id)!.battleClass.toUpperCase()}</span><strong>{seasonCard(active.id)!.name}</strong><small>{targeting?'Tap a glowing ally or rival to aim this skill.':'Tap a Guardian to choose a move, or use your suggested team plan.'}</small></div><div className={styles.planned}><strong>Target</strong><small>{seasonCard([...state.player,...state.enemy].find(f=>f.key===activeCommand.target)!.id)!.name}</small></div></div>
+ <div className={styles.skillDeck}>{MOVES.map(move=>{const m=teamMoveInfo(active,move);if(m.effect==='none')return null;const Icon=move==='strike'?Swords:move==='special'?Sparkles:m.effect==='guard'?Shield:m.effect==='heal'?HeartPulse:Zap;return <button type="button" key={move} className={styles.skill} data-special={move==='special'} aria-pressed={activeCommand.move===move} disabled={busy||!m.ready} onClick={()=>chooseMove(move)}><Icon size={25}/><span><strong>{m.label}</strong><small>{m.ready?(m.cost?m.cost+' Runes · ':'')+(effectHelp[m.effect]||''): 'Recharging · '+m.cost+' Runes'}</small></span></button>})}</div>
+ <div className={styles.teamPlan}>{commands.map(cmd=>{const f=state.player.find(f=>f.key===cmd.actor)!;return <button type="button" disabled={busy} key={f.key} aria-pressed={active?.key===f.key} onClick={()=>{setChosen(f.key);setTargeting(false)}}><strong>{seasonCard(f.id)!.name}</strong><small>{teamMoveInfo(f,cmd.move).label}</small></button>})}</div>
+ <div className={styles.buttons}><button className={styles.secondary} disabled={busy} aria-pressed={cinematic} onClick={()=>setCinematic(v=>!v)}>{cinematic?'Effects on':'Effects off'}</button>{busy?<button onClick={()=>pending.current?.()}>Skip effects</button>:<><button className={styles.secondary} onClick={()=>{setCommands(teamSuggest(state,'player'));setTargeting(false)}}>Suggest team moves</button><button className={styles.resolve} onClick={resolve}>Unleash team attacks <ArrowRight size={18}/></button></>}</div>
+ </div>:<div className={styles.result}><Sparkles/><h2>{state.status==='won'?'Victory — your team won!':'A new strategy awaits'}</h2><button onClick={()=>launch(state.floor)}>Retry level</button>{state.status==='won'&&worldFloorNumber(state.floor)<10&&<button onClick={()=>launch(state.floor+1)}>Next level <ArrowRight size={17}/></button>}</div>}
+ <details className={styles.tactics}><summary>Rival plans & battle recap</summary>{intents.map(cmd=>{const f=state.enemy.find(f=>f.key===cmd.actor)!;return <small key={f.key}>{seasonCard(f.id)!.name} plans {teamMoveInfo(f,cmd.move).label}</small>})}<div role="status" aria-live="polite">{state.log.map((entry,i)=><p key={i}>{entry}</p>)}</div></details>
+ {error&&<p role="alert">{error}</p>}</section><footer>Three-on-three practice preview only. No account changes, Rune Energy, rewards or payments.</footer></main></div>;
 }

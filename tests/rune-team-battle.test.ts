@@ -63,8 +63,13 @@ test('the preview uses the official crest and original, optional combat effects'
  const lab=readFileSync('app/rune-dungeon/team-battle-preview/team-preview.tsx','utf8');
  assert.match(setup,/src="\/brand\/nestrune-crest.webp" alt="Official NestRune gold company crest"/);
  assert.match(lab,/prefers-reduced-motion: reduce/);
- assert.match(lab,/next.events.forEach/);
- assert.match(lab,/NO REWARDS/);
+ assert.match(lab,/for\(const event of next.events\)/);
+ assert.match(lab,/<ThemeAttack from=\{points.from\} to=\{points.to\}/);
+ assert.match(lab,/<ArenaEnvironment world=\{floorData.world\}/);
+ assert.match(lab,/data-guardian-anchor/);
+ assert.match(lab,/Unleash team attacks/);
+ assert.match(lab,/setDisplay\(current=>/);
+ assert.match(lab,/PRACTICE ONLY/);
  assert.doesNotMatch(lab,/fetch\(|\/api\/dungeon/);
 });
 test('team battle adapts to phone-sized containers with large controls and a collapsible setup',()=>{

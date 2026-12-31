@@ -8,7 +8,7 @@ export type TeamSide='player'|'enemy';
 export type TeamMove='strike'|'skill'|'special'|'guard';
 export type TeamCommand={actor:string;move:TeamMove;target:string};
 export type TeamFighter={key:string;id:string;hp:number;maxHp:number;guard:number;energy:number;cooldown:number;specialCooldown:number;speedDelta:number;exposed:boolean};
-export type TeamEvent={actor:string;target:string;kind:'damage'|'guard'|'heal'|'haste'|'expose';amount:number;blocked?:number;};
+export type TeamEvent={actor:string;target:string;kind:'damage'|'guard'|'heal'|'haste'|'expose';amount:number;blocked?:number;label?:string;variant?:'strike'|'ability'|'special';targetHp?:number;targetGuard?:number;actorEnergy?:number;};
 export type TeamState={events:TeamEvent[];floor:number;round:number;player:TeamFighter[];enemy:TeamFighter[];status:'playing'|'won'|'lost';log:string[]};
 const card=(id:string)=>{const c=seasonCard(id);if(!c)throw Error('Unknown Guardian');return c;};
 const floorFor=(n:number)=>{const f=RUNE_DUNGEON_FLOORS.find(f=>f.floor===n);if(!f)throw Error('Unknown level');return f;};
@@ -23,12 +23,14 @@ export function teamBattleStart(floor:number,player:readonly string[],enemy:read
 }
 export function teamMoveInfo(f:TeamFighter,move:TeamMove){
  const c=card(f.id),profile=battleAbilityProfile(c.rarity),tuning=rarityAttackTuning(c.rarity);
- if(move==='strike')return {label:'Quick Strike',effect:'damage',amount:0,cost:0,cooldown:0,ready:true};
- if(move==='guard')return {label:'Team Guard',effect:'guard',amount:Math.max(12,Math.round(tuning.guard+c.defense*.2)),cost:1,cooldown:0,ready:f.energy>=1};
+ if(move==='strike')return {label:({Ember:'Flame Strike',Tide:'Tide Strike',Bloom:'Wild Strike',Volt:'Spark Strike',Mystic:'Rune Strike',Shadow:'Shadow Strike'} as Record<string,string>)[c.theme]||'Quick Strike',effect:'damage',amount:0,cost:0,cooldown:0,ready:true};
+ if(move==='guard')return {label:'Rune Guard',effect:'guard',amount:Math.max(12,Math.round(tuning.guard+c.defense*.2)),cost:1,cooldown:0,ready:f.energy>=1};
  if(profile==='uncommon')return {label:'Unavailable',effect:'none',amount:0,cost:3,cooldown:0,ready:false};
  if(profile==='high'){
   const special=move==='special',cost=special?3:1;
-  return {label:special?'Signature Strike':'Rune Assault',effect:'damage',amount:special?tuning.special:tuning.power,cost,cooldown:special?4:2,ready:f.energy>=cost&&(special?f.specialCooldown:f.cooldown)===0};
+  const names:Record<string,[string,string]>={Ember:['Ember Talon','Inferno Break'],Tide:['Torrent Lash','Tidal Surge'],Bloom:['Briar Assault','Verdant Wrath'],Volt:['Arc Bolt','Storm Break'],Mystic:['Astral Pulse','Starfall'],Shadow:['Night Slash','Eclipse Strike']};
+  const pair=names[c.theme]||['Rune Assault','Signature Strike'];
+  return {label:pair[special?1:0],effect:'damage',amount:special?tuning.special:tuning.power,cost,cooldown:special?4:2,ready:f.energy>=cost&&(special?f.specialCooldown:f.cooldown)===0};
  }
  const a=move==='special'?c.abilitySecondary:c.abilityPrimary,cost=Math.max(1,a.energyCost||1);
  const effects:Record<string,string>={deal_damage:'damage',gain_guard:'guard',heal:'heal',gain_speed:'haste',reduce_speed:'expose'};
@@ -68,15 +70,16 @@ function applyMove(state:TeamState,actor:TeamFighter,command:TeamCommand,notes:s
  if(move==='strike')actor.energy=Math.min(3,actor.energy+1);
  else{actor.energy-=info.cost;if(move==='skill')actor.cooldown=info.cooldown;if(move==='special')actor.specialCooldown=info.cooldown;}
  const name=(side==='enemy'?'Rival ':'')+c.name,targetName=card(target.id).name;
- if(info.effect==='heal'){const before=target.hp;target.hp=Math.min(target.maxHp,target.hp+dungeonHealAmount(info.amount,combatSide,f));state.events.push({actor:actor.key,target:target.key,kind:'heal',amount:target.hp-before});notes.push(name+' healed '+targetName+' for '+(target.hp-before)+' HP.');return;}
- if(info.effect==='guard'){const amount=dungeonGuardGain(info.amount,target.guard,combatSide,f);target.guard+=amount;state.events.push({actor:actor.key,target:target.key,kind:'guard',amount});notes.push(name+' shielded '+targetName+' for '+amount+'.');return;}
- if(info.effect==='haste'){target.speedDelta+=info.amount;state.events.push({actor:actor.key,target:target.key,kind:'haste',amount:info.amount});notes.push(name+' hastened '+targetName+' for next round.');return;}
- if(info.effect==='expose'){target.exposed=true;target.speedDelta-=info.amount;state.events.push({actor:actor.key,target:target.key,kind:'expose',amount:25});notes.push(name+' exposed '+targetName+' — next attack gains 25%.');return;}
+ const visual={actor:actor.key,target:target.key,label:info.label,actorEnergy:actor.energy,variant:move==='strike'?'strike' as const:move==='special'?'special' as const:'ability' as const};
+ if(info.effect==='heal'){const before=target.hp;target.hp=Math.min(target.maxHp,target.hp+dungeonHealAmount(info.amount,combatSide,f));state.events.push({...visual,kind:'heal',amount:target.hp-before,targetHp:target.hp});notes.push(name+' healed '+targetName+' for '+(target.hp-before)+' HP.');return;}
+ if(info.effect==='guard'){const amount=dungeonGuardGain(info.amount,target.guard,combatSide,f);target.guard+=amount;state.events.push({...visual,kind:'guard',amount,targetGuard:target.guard});notes.push(name+' shielded '+targetName+' for '+amount+'.');return;}
+ if(info.effect==='haste'){target.speedDelta+=info.amount;state.events.push({...visual,kind:'haste',amount:info.amount});notes.push(name+' hastened '+targetName+' for next round.');return;}
+ if(info.effect==='expose'){target.exposed=true;target.speedDelta-=info.amount;state.events.push({...visual,kind:'expose',amount:info.amount});notes.push(name+' exposed '+targetName+' — next attack gains 25%.');return;}
  const foe=card(target.id),raw=move==='strike'?strikeDamage(c,foe):abilityDamage(c,foe,info.amount),boost=target.exposed?1.25:1;
  const amount=Math.round(dungeonDamage(raw,combatSide,f,state.round,c.attack,affinityMultiplier(c.theme,foe))*boost);
  target.exposed=false;
  const result=guardDamage(amount,target.guard);target.guard=result.guard;target.hp=Math.max(0,target.hp-result.damage);
- state.events.push({actor:actor.key,target:target.key,kind:'damage',amount:result.damage,blocked:result.absorbed});
+ state.events.push({...visual,kind:'damage',amount:result.damage,blocked:result.absorbed,targetHp:target.hp,targetGuard:target.guard});
  notes.push(name+' used '+info.label+' on '+targetName+' · '+result.damage+' damage'+(target.hp===0?' · defeated!':'')+'.');
 }
 export function teamResolve(state:TeamState,commands:readonly TeamCommand[]):TeamState{
