@@ -189,3 +189,14 @@
 
 .pricingTableWrap{overflow-x:auto;border:1px solid #35474b;border-radius:10px;margin:14px 0 22px}.pricingTable{width:100%;border-collapse:collapse;min-width:620px;font-size:13px}.pricingTable th,.pricingTable td{padding:10px 12px;text-align:left;border-bottom:1px solid #35474b;vertical-align:top}.pricingTable th{background:#24373b;color:var(--gold)}.pricingTable td small{display:block;color:#a3b8b7;margin-top:3px}.pricingTable td a{color:var(--gold)}
 @media(max-width:420px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{min-height:40px}}
+
+/* Owner alert action center. Only applies inside the private Meridian dashboard. */
+.alertOverview{padding:14px;background:#372d20;border:1px solid #80683f;border-radius:12px;color:#f3d89d!important;font-weight:700}
+.alertFilter{display:block;width:100%;max-width:420px;padding:12px;margin:6px 0 18px;background:#0c1821;color:#f2f4f0;border:1px solid #52616a;border-radius:9px;font-size:16px}
+.alertGroup{margin:14px 0;padding:12px 0;border-top:1px solid #344953;overflow-wrap:anywhere}
+.alertGroup summary{cursor:pointer;color:#edca83;font-weight:700;padding:10px 3px;min-height:44px}
+.alertCard{background:#101e28;border:1px solid #3b5960;border-radius:12px;padding:14px;margin:8px 0}
+.alertCard h4{margin:6px 0;font-size:16px}
+.alertMeta{color:#9ee5ca!important;font-weight:700}
+.alertNext{background:#20333b;border-left:3px solid #edca83;border-radius:6px;padding:10px;color:#f3d89d!important}
+.alertActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.alertActions a{display:inline-flex;align-items:center;min-height:44px;color:#edca83;font-weight:700;text-decoration:underline}.alertActions button{min-height:44px}

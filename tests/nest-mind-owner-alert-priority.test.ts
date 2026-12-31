@@ -1,0 +1,51 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {readFile} from 'node:fs/promises';
+import {hashAlert,changeOwnerAlerts,readOwnerAlerts} from '../lib/nest-mind-owner-alerts';
+test('private inbox keeps old unresolved inquiries and reviews visible ahead of 60 recent routine/seen alerts, without changing any records or permissions',async()=>{
+ const db=new PGlite();await db.waitReady;
+ try{
+ await db.exec(`CREATE ROLE nest_mind_app; CREATE ROLE owner_alert_device; CREATE ROLE unrelated; CREATE SCHEMA nest_mind_pilot;GRANT USAGE ON SCHEMA nest_mind_pilot TO nest_mind_app,owner_alert_device,unrelated;
+ CREATE TABLE nest_mind_pilot.controls(owner_id text PRIMARY KEY,paused boolean NOT NULL); INSERT INTO nest_mind_pilot.controls VALUES('demo-a',false),('demo-b',false); GRANT SELECT ON nest_mind_pilot.controls TO nest_mind_app;`);
+ await db.exec(await readFile('db/nest-mind-pilot/016_owner_alerts.sql','utf8'));
+ await db.exec("GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA nest_mind_pilot TO owner_alert_device");
+ const q=async(s:string,p:unknown[]=[])=>({rows:(await db.query(s,p)).rows as Record<string,unknown>[]});
+ await db.exec('SET ROLE nest_mind_app');
+ const pair=await changeOwnerAlerts(q,'demo-a',{kind:'pair'});
+ if(!('code' in pair)||!pair.code)throw Error('missing code');
+ const token=hashAlert('demo-token');
+ await db.exec('RESET ROLE');
+ await db.exec(`INSERT INTO nest_mind_pilot.owner_alerts(owner_id,evidence_key,category,priority,title,summary,created_at,reviewed_at)
+ SELECT 'demo-a',lpad(i::text,64,'0'),'marketing',CASE WHEN i%2=0 THEN 'important' ELSE 'info' END,'Routine or reviewed '||i,'Synthetic','2026-12-31'::timestamptz,CASE WHEN i%2=0 THEN '2026-12-31'::timestamptz ELSE NULL END FROM generate_series(1,60) AS i;`);
+ const alerts=[['demo-a','operations','info','Older customer purchase inquiry'],['demo-a','supplier','important','Older important alert'],['demo-a','finance','review','Older review'],['demo-a','operations','important','Ordinary customer support update'],['demo-b','operations','important','Other owner inquiry']];
+ for(let i=0;i<alerts.length;i++)await db.query("INSERT INTO nest_mind_pilot.owner_alerts(owner_id,evidence_key,category,priority,title,summary,created_at) VALUES($1,$2,$3,$4,$5,'Synthetic','2026-12-01'::timestamptz)",[alerts[i][0],hashAlert('old-'+i),...alerts[i].slice(1)]);
+ await db.exec('SET ROLE owner_alert_device');
+ assert.equal((await db.query<{enrolled:boolean}>('SELECT nest_mind_pilot.alert_pair($1,$2,$3) enrolled',[hashAlert(pair.code),token,JSON.stringify({endpoint:'https://synthetic.push.apple.com/test'})])).rows[0].enrolled,true);
+ const before=(await db.query<{title:string}>('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[token])).rows;
+ assert.equal(before.length,50);assert.ok(!before.some(r=>r.title==='Older customer purchase inquiry'));
+ await db.exec('RESET ROLE');
+ const countBefore=(await db.query<{count:number}>('SELECT count(*)::int count FROM nest_mind_pilot.owner_alerts')).rows[0].count;
+ await db.exec(await readFile('db/nest-mind-pilot/017_owner_alert_inbox_priority.sql','utf8'));
+ const countAfter=(await db.query<{count:number}>('SELECT count(*)::int count FROM nest_mind_pilot.owner_alerts')).rows[0].count;
+ assert.equal(countBefore,65);assert.equal(countAfter,countBefore);
+ await db.exec('SET ROLE owner_alert_device');
+ const after=(await db.query<{title:string;alert_id:string}>('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[token])).rows;
+ assert.equal(after.length,50);
+ assert.equal(after[0].title,'Older customer purchase inquiry');
+ assert.deepEqual(new Set(after.slice(1,3).map(r=>r.title)),new Set(['Older important alert','Ordinary customer support update']));
+ assert.equal(after[3].title,'Older review');assert.ok(!after.some(r=>r.title==='Other owner inquiry'));
+ assert.equal((await db.query('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[hashAlert('unknown')])).rows.length,0);
+ await assert.rejects(db.query('SELECT * FROM nest_mind_pilot.owner_alerts'));
+ await db.exec('RESET ROLE;SET ROLE unrelated');
+ await assert.rejects(db.query('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[token]));
+ await db.exec('RESET ROLE;SET ROLE nest_mind_app');
+ const dashboard=await readOwnerAlerts(q,'demo-a');assert.deepEqual(dashboard.alerts.map(r=>r.title),after.map(r=>r.title));
+ await db.exec('RESET ROLE;SET ROLE owner_alert_device');
+ assert.equal((await db.query<{ok:boolean}>('SELECT nest_mind_pilot.alert_mark_read($1,$2) ok',[token,after[0].alert_id])).rows[0].ok,true);
+ const updated=(await db.query<{title:string;reviewed_at:string|null}>('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[token])).rows;
+ assert.ok(!updated.slice(0,3).some(r=>r.title==='Older customer purchase inquiry'));
+ assert.equal((await db.query<{ok:boolean}>('SELECT nest_mind_pilot.alert_revoke($1) ok',[token])).rows[0].ok,true);
+ assert.equal((await db.query('SELECT * FROM nest_mind_pilot.alert_inbox($1)',[token])).rows.length,0);
+ }finally{await db.close()}
+});
