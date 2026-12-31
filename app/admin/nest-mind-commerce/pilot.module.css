@@ -214,3 +214,13 @@
 .assistantIndividual{padding:8px 0;border-top:1px solid #304852;display:grid;gap:5px}
 .assistantFold{margin:18px 0;padding:12px;border:1px solid #304852;border-radius:12px}
 @media(max-width:560px){.assistantHeader>button,.assistantPriority button,.assistantPriority a{width:100%}.assistantPriority{padding:12px}}
+.supplierReadiness{padding:10px 0;min-width:0}
+.supplierReadiness .assistantHeader{margin:5px 0 8px}
+.supplierCandidate{border:1px solid #304852;border-radius:12px;padding:12px;background:#101d25;display:grid;gap:6px;min-width:0}
+.supplierCandidateHead{display:flex;flex-wrap:wrap;align-items:center;gap:7px;justify-content:space-between}
+.supplierCandidate h4{margin:0;font-size:15px;font-weight:650}
+.supplierCandidate p{margin:0;overflow-wrap:anywhere}
+.supplierCandidate small{color:var(--muted)}
+.supplierCandidate a{width:max-content;max-width:100%}
+.supplierCandidate details{padding:5px 0}
+@media(max-width:560px){.supplierCandidateHead{display:grid}.supplierCandidate a{width:100%}}
