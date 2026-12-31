@@ -200,3 +200,17 @@
 .alertMeta{color:#9ee5ca!important;font-weight:700}
 .alertNext{background:#20333b;border-left:3px solid #edca83;border-radius:6px;padding:10px;color:#f3d89d!important}
 .alertActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.alertActions a{display:inline-flex;align-items:center;min-height:44px;color:#edca83;font-weight:700;text-decoration:underline}.alertActions button{min-height:44px}
+
+/* Bounded assistant: scan actions before reading raw evidence. */
+.assistantHeader{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:22px;margin-bottom:10px}
+.assistantHeader>span{color:var(--muted);font-size:12px}
+.assistantStack{display:grid;gap:10px}
+.assistantPriority{display:grid;gap:8px;padding:14px;background:#10242c;border:1px solid #304852;border-radius:12px}
+.assistantPriority h3 small{color:var(--muted);font-size:12px;font-weight:500}
+.assistantPriority p{margin:0}
+.assistantPriority ul{margin:0;padding-left:20px;color:var(--muted);font-size:13px}
+.assistantPriority button,.assistantPriority a{width:max-content;max-width:100%}
+.shell .assistantLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;color:var(--gold);background:#182d37;border:1px solid #48616a;border-radius:10px;text-decoration:none;font-size:13px;font-weight:650}
+.assistantIndividual{padding:8px 0;border-top:1px solid #304852;display:grid;gap:5px}
+.assistantFold{margin:18px 0;padding:12px;border:1px solid #304852;border-radius:12px}
+@media(max-width:560px){.assistantHeader>button,.assistantPriority button,.assistantPriority a{width:100%}.assistantPriority{padding:12px}}

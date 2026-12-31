@@ -87,7 +87,7 @@ export default function CommercePilot(){
   <div aria-live="polite">{queued&&<p>{queued}</p>}{error&&<p role="alert" className={styles.error}>{error}</p>}{result&&<article className={styles.result}><h3>{captions[result.disposition]}</h3><div className={styles.metrics}><div><span>Variable costs</span><strong>{dollars(result.totalCostCents)}</strong></div><div><span>Contribution profit</span><strong>{dollars(result.contributionCents)}</strong></div><div><span>Contribution margin</span><strong>{(result.marginBps/100).toFixed(2)}%</strong></div></div><p>Target: {(result.targetMarginBps/100).toFixed(0)}%. No purchase, approval or transaction was executed. Fixed overhead is not included. Activity: {result.auditStatus}.</p></article>}</div></section></div>
   <div className={styles.panel} hidden={section!=='suppliers'}><SupplierDirectReview/><SupplierInboxReview/><SupplierCompare/></div>
   <div className={styles.panel} hidden={section!=='pricing'}><PricingReview/></div>
-  <div className={styles.panel} hidden={section!=='assistant'}><AssistantPanel active={section==='assistant'}/></div>
+  <div className={styles.panel} hidden={section!=='assistant'}><AssistantPanel active={section==='assistant'} onNavigate={selectSection}/></div>
   <div className={styles.panel} hidden={section!=='alerts'}><OwnerAlerts/></div>
   <div className={styles.panel} hidden={section!=='records'}><BusinessLedger/></div>
   <div className={styles.panel} hidden={section!=='activity'}><ActivityHistory/></div>

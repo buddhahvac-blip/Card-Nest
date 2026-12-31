@@ -46,32 +46,24 @@ test('private synthetic owner task through real PGlite queue and mocked local wo
   await assert.rejects(q('SELECT * FROM nest_mind_pilot.assistant_jobs'));
   await assert.rejects(q('SELECT * FROM nest_mind_pilot.assistant_list($1)',['a']));
   assert.equal((await runOwnerAssistantOnce(q,other,async()=>{throw Error('must not infer')})).status,'idle');
-  const result=await runOwnerAssistantOnce(q,token,async messages=>{
-    const data=JSON.parse(messages[1].content);
-    assert.equal(data.evidence.selectedAlert.category,'operations');assert.equal(data.evidence.selectedAlert.kind,'customer-inquiry');
-    assert.equal(data.evidence.unreviewedAlerts.length,1);
-    assert.equal(data.evidence.supplierPrograms[0].supplier,'rsc');
-    assert.equal(data.evidence.supplierPrograms[0].account,'pending');
-    assert.ok(!messages[1].content.includes('@'));assert.ok(!messages[1].content.includes('bcw'));assert.ok(!messages[1].content.includes('Synthetic customer inquiry'));
-    return 'Review the pending supplier and important operations alert; no external action taken.';
-  });
+  const result=await runOwnerAssistantOnce(q,token,async()=>{throw Error('supplier plan must not ask model')});
   assert.equal(result.status,'completed');
   assert.equal((await runOwnerAssistantOnce(q,token,async()=>{throw Error('duplicate')})).status,'idle');
   await db.exec('RESET ROLE; SET ROLE nest_mind_app');
   const resultRows=(await q('SELECT * FROM nest_mind_pilot.assistant_list($1)',['a'])).rows;
-  assert.equal(resultRows.length,1);assert.equal(resultRows[0].status,'completed');assert.match(String(resultRows[0].answer),/pending supplier/);
+  assert.equal(resultRows.length,1);assert.equal(resultRows[0].status,'completed');assert.match(String(resultRows[0].answer),/rsc.*pending/);
   // A derived suggestion is approved once, never implicitly queued. Completed work leaves the underlying alert unread.
   const suggestedId=randomUUID(),approved=await q('SELECT * FROM nest_mind_pilot.assistant_enqueue($1,$2,$3,$4,$5,$6)',['a',suggestedId,'draft-next-steps',alert,true,'suggested']);
   assert.equal(approved.rows[0].status,'queued');assert.equal((await q('SELECT * FROM nest_mind_pilot.assistant_suggestions($1)',['a'])).rows.length,0);
   assert.equal((await q('SELECT * FROM nest_mind_pilot.assistant_enqueue($1,$2,$3,$4,$5,$6)',['a',randomUUID(),'draft-next-steps',alert,true,'suggested'])).rows[0].request_id,suggestedId);
   await db.exec('RESET ROLE; SET ROLE meridian_assistant_worker');
-  assert.equal((await runOwnerAssistantOnce(q,token,async()=> 'Draft checklist: review the ticket and obtain exact item details.')).status,'completed');
+  assert.equal((await runOwnerAssistantOnce(q,token,async messages=>{const data=JSON.parse(messages[1].content);assert.equal(data.evidence.selectedAlert.kind,'customer-inquiry');assert.ok(!messages[1].content.includes('@'));return JSON.stringify({actions:['Open the original ticket and obtain exact item details.']})})).status,'completed');
   await db.exec('RESET ROLE; SET ROLE nest_mind_app');
   assert.equal((await q("SELECT reviewed_at FROM nest_mind_pilot.owner_alerts WHERE owner_id=$1 AND alert_id=$2",['a',alert])).rows[0].reviewed_at,null);
   assert.equal((await q('SELECT * FROM nest_mind_pilot.assistant_suggestions($1)',['a'])).rows.length,0);
   const unsafeId=randomUUID();assert.equal((await q('SELECT * FROM nest_mind_pilot.assistant_enqueue($1,$2,$3,$4,$5,$6)',['a',unsafeId,'draft-next-steps',alert,true,'manual'])).rows[0].status,'queued');
   await db.exec('RESET ROLE; SET ROLE meridian_assistant_worker');
-  assert.equal((await runOwnerAssistantOnce(q,token,async()=> 'Mark the alert as reviewed to transition to a confirmed order.')).status,'blocked');
+  assert.equal((await runOwnerAssistantOnce(q,token,async()=> JSON.stringify({actions:['Mark the alert as reviewed to transition to a confirmed order.']}))).status,'blocked');
   await db.exec('RESET ROLE; SET ROLE nest_mind_app');
   const unsafeResult=(await q('SELECT * FROM nest_mind_pilot.assistant_list($1)',['a'])).rows.find(r=>r.request_id===unsafeId);
   assert.equal(unsafeResult?.status,'blocked');assert.equal(String(unsafeResult?.answer).includes('confirmed order'),false);

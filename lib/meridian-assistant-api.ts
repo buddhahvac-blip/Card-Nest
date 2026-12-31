@@ -11,7 +11,7 @@ export function createAssistantHandlers(deps:Dependencies){
   try{
    const owner=await deps.owner();if(!owner?.verified)return json({error:'Verified owner access required.'},403);
    const query=deps.query();if(!query)return json({error:'Assistant storage is disabled.'},503);
-   const [jobs,alerts,suggestions]=await Promise.all([query('SELECT * FROM nest_mind_pilot.assistant_list($1)',[owner.userId]),query("SELECT alert_id,category,priority,created_at FROM nest_mind_pilot.owner_alerts WHERE owner_id=$1 AND reviewed_at IS NULL ORDER BY CASE priority WHEN 'important' THEN 0 WHEN 'review' THEN 1 ELSE 2 END,created_at DESC LIMIT 50",[owner.userId]),query('SELECT * FROM nest_mind_pilot.assistant_suggestions($1)',[owner.userId])]);
+   const [jobs,alerts,suggestions]=await Promise.all([query('SELECT * FROM nest_mind_pilot.assistant_list($1)',[owner.userId]),query("SELECT alert_id,category,priority,created_at FROM nest_mind_pilot.owner_alerts WHERE owner_id=$1 AND reviewed_at IS NULL ORDER BY CASE priority WHEN 'important' THEN 0 WHEN 'review' THEN 1 ELSE 2 END,created_at DESC LIMIT 50",[owner.userId]),query('SELECT s.*,a.title FROM nest_mind_pilot.assistant_suggestions($1) s JOIN nest_mind_pilot.owner_alerts a ON a.owner_id=$1 AND a.alert_id=s.alert_id',[owner.userId])]);
    return json({jobs:jobs.rows,alerts:alerts.rows,suggestions:suggestions.rows});
   }catch(e){return failure(e)}
  },
