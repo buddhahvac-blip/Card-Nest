@@ -289,3 +289,35 @@ body:has(.cn-brand-banner) .support-form :is(input,textarea,select){color:#21474
 .nr-footer-legal a{color:#396259;font-size:12px;letter-spacing:0;min-height:44px;display:inline-flex;align-items:center}
 .nr-site-footer :is(summary,a,button):focus-visible{outline:2px solid #246e84;outline-offset:2px}
 @media(max-width:700px){.nr-footer-main{grid-template-columns:1fr;gap:18px}.nr-site-footer .nr-footer-groups{grid-template-columns:1fr;gap:8px}.nr-footer-bottom{flex-direction:column;align-items:flex-start;gap:4px}.nr-site-footer .nr-footer-legal{gap:20px}}
+
+/* One Piece customer sourcing catalog, distinct from owner-reported local inventory. */
+.op-sourcing{margin:30px 0 45px;scroll-margin-top:85px;font-family:var(--font-sans),Arial,sans-serif}
+.op-sourcing-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:20px 0}
+.op-sourcing-head small,.op-source-copy>small{font-size:10px;font-weight:800;letter-spacing:.09em;color:#80551c}
+.op-sourcing-head h2{color:#214747;font-family:var(--font-world),Georgia,serif;font-size:clamp(30px,4vw,48px);margin:6px 0}
+.op-sourcing-head p,.op-sourcing>p{color:#41666b;font-size:13px;line-height:1.55}
+.op-sourcing-head .op-inquiry{flex-shrink:0}
+.op-source-note{padding:15px 16px;background:#fff1cc;border:1px solid #ddc48a;border-radius:12px;font-size:12px;line-height:1.6;color:#3c5d5a;margin-bottom:16px}
+.op-source-note a,.op-source-copy a:not(.op-inquiry){text-decoration:underline;color:#285871}
+.op-source-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.op-source-card{display:flex;flex-direction:column;min-width:0;border:1px solid #bed2c0;border-radius:14px;overflow:hidden;background:#fffdf7;box-shadow:0 6px 16px #31574e16}
+.op-source-photo{position:relative;aspect-ratio:4/3;background:#fff;display:grid;place-items:center}
+.op-source-photo img{width:100%;height:100%;object-fit:contain;padding:9px;min-height:0;max-height:100%}
+.op-source-photo span{position:absolute;bottom:5px;left:5px;background:#27534ee6;color:#fff;padding:4px 6px;border-radius:4px;font-size:8px}
+.op-source-copy{display:flex;flex-direction:column;gap:7px;flex:1;padding:14px}
+.op-source-copy h3{font-size:clamp(17px,2vw,25px);line-height:1.1;color:#214747;overflow-wrap:anywhere}
+.op-source-copy p,.op-source-held{font-size:11px;color:#49666a;line-height:1.4}
+.op-source-market{display:grid;gap:3px;background:#eaf5fa;border:1px solid #c4dce5;padding:9px;border-radius:8px;color:#285871}
+.op-source-market small,.op-source-market a,.op-source-market time{font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.op-source-market strong{font-size:22px;font-weight:800}
+.op-source-copy .op-inquiry{margin-top:auto;width:100%;min-height:44px}
+.op-source-subhead{font-family:var(--font-world),Georgia,serif;font-size:28px;color:#214747;margin:28px 0 12px}
+.op-source-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.op-source-caption{margin:16px 0;font-size:11px!important}
+#local-inventory{scroll-margin-top:90px}
+@media(max-width:1000px){.op-source-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:660px){.op-source-grid,.op-source-new{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.op-sourcing-head{align-items:start;flex-direction:column}.op-source-copy{padding:10px}.op-source-market strong{font-size:19px}.op-source-copy>small{font-size:8px}}
+.op-source-merch{margin-top:14px}
+.op-merch-marker{min-height:118px;display:grid;justify-items:center;align-content:center;gap:4px;background:linear-gradient(145deg,#fff0c8,#dff2e8);color:#397b77;border-bottom:1px solid #c8ddcd}
+.op-merch-marker span{font:42px/1 var(--font-world),Georgia,serif}
+.op-merch-marker small{font-size:10px;font-weight:800;letter-spacing:.05em}

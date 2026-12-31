@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import type {Metadata} from 'next';
 import OnePieceCatalog from './catalog-client';
+import OnePieceSourcingCatalog from './sourcing-catalog';
 
 // Physical collectibles only. Do not mix with NestRune digital-game inventory.
 // Counts are the owner's reported in-hand inventory on November 2, 2026.
 // Unsorted raw cards and shipments are intentionally not offered.
 export const metadata:Metadata={
   title:'One Piece Collectibles | NestRune',
-  description:'Browse NestRune’s reported in-hand One Piece sealed products, loose boosters, and graded cards from Hawaiʻi. Inquiry only; no checkout or payments.',
+  description:'Browse One Piece sealed product sourcing references and NestRune’s reported Hawaiʻi collectibles. Inquiry only; no stock guarantee, checkout or payments.',
   alternates:{canonical:'/one-piece-collectibles'},
   openGraph:{title:'NestRune One Piece Collectibles',description:'Sealed One Piece TCG, booster packs and graded cards. Contact us for availability; owner photos are shown when available; request current item-condition photographs.',url:'/one-piece-collectibles'}
 };
@@ -58,7 +59,8 @@ export default function OnePieceCollectibles(){
         width="1774" height="887" fetchPriority="high"/>
       <h1 id="op-hero-title" className="op-hero-accessible-title">One Piece Collectibles</h1>
     </section>
-    <div className="op-intro"><span>ONE PIECE TCG · IN-HAND HAWAIʻI INVENTORY</span><span><strong>{units} identified units</strong> · Inquiry only, no online checkout</span></div>
+    <OnePieceSourcingCatalog/>
+    <div id="local-inventory" className="op-intro"><span>ONE PIECE TCG · IN-HAND HAWAIʻI INVENTORY</span><span><strong>{units} identified units</strong> · Inquiry only, no online checkout</span></div>
     <OnePieceCatalog groups={[
       {id:'sealed',title:'Sealed Products',description:'Illustration boxes and starter decks',items:sealed},
       {id:'boosters',title:'Booster Packs',description:'Japanese, English and Simplified Chinese individual packs · quantities shown per pack type',items:packs},
