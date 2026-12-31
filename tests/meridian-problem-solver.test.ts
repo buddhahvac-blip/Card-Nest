@@ -84,6 +84,21 @@ test('owner-only API through actual isolated migrations: exact approval, immutab
   assert.equal((await(await handler.GET()).json()).history[0].status,'completed');
   await assert.rejects(q('UPDATE nest_mind_pilot.assistant_problem_artifacts SET artifact=$1::jsonb WHERE owner_id=$2',['{}','a']));
   await assert.rejects(q('DELETE FROM nest_mind_pilot.assistant_problem_artifacts WHERE owner_id=$1',['a']));
+  // General investigation never requires a product, market quote, region, or quantity.
+  const general={intent:'investigate-supplier',supplierId:'pending',sku:null,productId:null,destinationRegion:null,quantity:null};
+  assert.equal((await call({action:'propose',requestId:randomUUID(),scope:{...general,sku:'OP17'}})).status,400);
+  const generalId=randomUUID(),generalProposal=await call({action:'propose',requestId:generalId,scope:general});
+  assert.equal(generalProposal.status,200);
+  const g=generalProposal.data.preview;
+  assert.equal(g.scope.sku,null);assert.equal(g.marketReference,null);assert.equal(g.candidates.length,1);
+  assert.equal(g.candidates[0].supplierId,'pending');assert.equal(g.candidates[0].calculation,null);
+  assert.equal(g.candidates[0].programSummary,'synthetic private note not sent to model');
+  assert.equal(g.candidates[0].nextStep,'next');
+  assert.ok(g.candidates[0].reasons.includes('ACCOUNT_APPROVAL_NOT_CONFIRMED'));
+  assert.equal(g.canPurchase,false);assert.equal(g.canContact,false);
+  const gResult=await call({action:'approve',requestId:generalId,proposalDigest:generalProposal.data.proposalDigest,approved:true});
+  assert.equal(gResult.data.status,'completed');assert.equal(gResult.data.artifact.report.scope.intent,'investigate-supplier');
+  assert.equal(gResult.data.artifact.externalActionsExecuted,false);
   // Revoked supplier after exact approval: blocked; no report false-positive.
   const r2=randomUUID(),p2=await call({action:'propose',requestId:r2,scope:margin});
   assert.equal((await hub.approve({ownerId:'a',requestId:r2,proposalDigest:p2.data.proposalDigest,approved:true})).status,'queued');
