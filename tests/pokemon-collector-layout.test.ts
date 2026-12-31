@@ -34,7 +34,7 @@ test('Pokémon cover-art hero, mobile grid and product-specific quote and tracki
  assert.match(page,/<OrderRequest catalogOptions=\{productOptions\}\/>/);
  assert.match(page,/data-shop-inquiry=\{option\} data-shop-select=\{option\} href="#request-order"/);
  assert.match(request,/productOptions.includes\(selected\)/);assert.match(request,/max=\{99\}/);
- assert.match(request,/fetch\('\/api\/support'/);assert.match(request,/nestrune:collector-order-request/);
+ assert.match(request,/fetch\('\/api\/shop\/inquiry'/);assert.match(request,/requestId:pending.current.id/);assert.match(request,/nestrune:collector-order-request/);
 });
 test('all 14 previously published ETB market references remain separate from retail prices and quotes',()=>{
  const titles=Object.keys(marketPrices) as MarketProduct[];

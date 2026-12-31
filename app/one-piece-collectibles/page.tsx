@@ -21,7 +21,7 @@ export default function OnePieceCollectibles(){
       <Link href="/" className="op-logo"><span className="op-logo-mark" aria-hidden="true">✧</span><span>NestRune<small>A WORLD WORTH COLLECTING</small></span></Link>
       <nav className="op-nav" aria-label="Main navigation">{process.env.PHYSICAL_STORE_PREVIEW_ENABLED==='true'&&<Link href="/shop">Shop preview</Link>}
         <Link href="/">⌂ Home</Link><Link href="/pokemon-collectibles">◉ Pokémon</Link>
-        <Link href="/one-piece-collectibles" aria-current="page">☠ One Piece</Link><Link href="/">⚔ Play</Link>
+        <Link href="/one-piece-collectibles" aria-current="page">☠ One Piece</Link><Link href="/rune-dungeon/team-campaign">⚔ Play</Link>
         <a href="#sourcing-catalog">▤ Catalog</a><Link href="/about">ⓘ About</Link>
       </nav>
     </header>
@@ -34,7 +34,7 @@ export default function OnePieceCollectibles(){
     <OnePieceSourcingCatalog/>
     <section className="op-bottom"><h2>Collect something extraordinary.</h2>
       <p>Request a quote for a specific One Piece product. We confirm supplier availability, authentic item identity, final delivered price, and shipping options before any payment.</p>
-      <a href="mailto:cardnestsupport@gmail.com?subject=NestRune%20One%20Piece%20sourcing%20inquiry">CONTACT THE NEST ↗</a>
+      <a href="#request-order" data-shop-select="Other One Piece product" data-shop-inquiry="Other One Piece product">REQUEST A QUOTE ↗</a>
     </section>
     <footer><Link href="/">NestRune Home</Link><Link href="/pokemon-collectibles">Pokémon Collectibles</Link><span>NestRune is an independent collector shop and is not affiliated with or endorsed by Bandai or the One Piece rights holders. Packaging references are not proof of stock. Product rights remain with their respective owners. No online payments accepted.</span></footer>
   </div><style>{opStyles}</style></main>

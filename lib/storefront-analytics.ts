@@ -1,12 +1,13 @@
 import {z} from 'zod';
 export const publicPages=['home','pokemon-collectibles','one-piece-collectibles','retail-partners','shop','rune-dungeon','team-campaign','play','season-one','showcase','albums','digital-card-game','guides','guardian-cards','themes','about','join','beta','live','live-discover'] as const;
-export const storefrontClicks=['open-pokemon-shop','open-one-piece-shop','open-retail-partners','open-digital-shop','pokemon-contact','pokemon-request','one-piece-contact','retail-contact'] as const;
+export const storefrontClicks=['open-pokemon-shop','open-one-piece-shop','open-retail-partners','open-digital-shop','pokemon-contact','pokemon-request','one-piece-contact','one-piece-request','retail-contact'] as const;
 export const referralCategories=['direct-unknown','internal','google','bing','yahoo','facebook','instagram','tiktok','youtube','reddit','whatnot','other-external'] as const;
 const exact:Record<string,typeof publicPages[number]>={'/':'home','/pokemon-collectibles':'pokemon-collectibles','/one-piece-collectibles':'one-piece-collectibles','/retail-partners':'retail-partners','/shop':'shop','/rune-dungeon':'rune-dungeon','/rune-dungeon/team-campaign':'team-campaign','/play':'play','/season-one':'season-one','/showcase':'showcase','/albums':'albums','/digital-card-game':'digital-card-game','/guides':'guides','/about':'about','/join':'join','/beta':'beta','/live':'live','/live/discover':'live-discover'};
 export function pageCategory(path:string|null){if(!path||path.includes('?')||path.includes('#'))return null;const p=path.replace(/\/+$/,'')||'/';if(Object.hasOwn(exact,p))return exact[p];if(/^\/cards\/[^/]+$/.test(p))return 'guardian-cards';if(/^\/themes\/[^/]+$/.test(p))return 'themes';if(/^\/guides\/[^/]+$/.test(p))return 'guides';return null}
 const knownShop:Record<string,typeof storefrontClicks[number]>={'/pokemon-collectibles':'open-pokemon-shop','/one-piece-collectibles':'open-one-piece-shop','/retail-partners':'open-retail-partners','/shop':'open-digital-shop'};
 export function shopClickCategory(href:string,origin:string,path:string,opts:{pokemonContact?:boolean}={}):typeof storefrontClicks[number]|null{
  if(!pageCategory(path)||!href)return null;
+ if(href==='#request-order'&&opts.pokemonContact){if(path==='/pokemon-collectibles')return 'pokemon-contact';if(path==='/one-piece-collectibles')return 'one-piece-contact'}
  if(href.toLowerCase().startsWith('mailto:')){if(path==='/pokemon-collectibles'&&opts.pokemonContact)return 'pokemon-contact';if(path==='/one-piece-collectibles')return 'one-piece-contact';if(path==='/retail-partners')return 'retail-contact';return null}
  try{const u=new URL(href,origin);if(u.origin!==origin)return null;const p=u.pathname.replace(/\/+$/,'')||'/';if(p===path||!Object.hasOwn(knownShop,p))return null;return knownShop[p]}catch{return null}
 }
