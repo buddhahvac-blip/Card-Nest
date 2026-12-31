@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {teamBattleStart,teamResolve,teamSuggest,teamTargets,teamMoveInfo,type TeamCommand} from '../lib/rune-team-battle';
+import {teamBattleStart,teamResolve,teamSuggest,teamTargets,teamMoveInfo,teamSmartTarget,nextUnplannedGuardian,type TeamCommand} from '../lib/rune-team-battle';
 import {dungeonEnemyRotations,RUNE_DUNGEON_FLOORS} from '../lib/rune-dungeon';
 import {seasonCard,seasonManifest} from '../lib/season-manifest';
 import art from '../data/common-master-art.json';
@@ -82,4 +82,16 @@ test('team battle adapts to phone-sized containers with large controls and a col
  assert.match(css,/@container \(max-width:560px\)/);
  assert.match(css,/\.buttons\{position:sticky;bottom:0/);
  assert.match(css,/min-height:44px/);
+});
+test('smart aim selects injured allies, useful rivals, and preserves valid manual choices',()=>{
+ const state=teamBattleStart(1,starter,enemies);
+ state.player[0].hp=4;
+ assert.equal(teamSmartTarget(state,state.player[2],'skill'),state.player[0].key);
+ assert.equal(teamSmartTarget(state,state.player[0],'strike',state.enemy[2].key),state.enemy[2].key);
+ assert.ok(state.enemy.some(f=>f.key===teamSmartTarget(state,state.player[0],'strike',state.player[1].key)));
+ state.enemy[0].hp=0;
+ assert.notEqual(teamSmartTarget(state,state.player[0],'strike',state.enemy[0].key),state.enemy[0].key);
+ assert.equal(nextUnplannedGuardian(state,'player:0',['player:0']),'player:1');
+ assert.equal(nextUnplannedGuardian(state,'player:1',['player:0','player:1']),'player:2');
+ assert.equal(nextUnplannedGuardian(state,'player:2',['player:0','player:1','player:2']),undefined);
 });

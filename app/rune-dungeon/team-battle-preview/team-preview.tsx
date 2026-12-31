@@ -6,7 +6,7 @@ import {ArrowRight,HeartPulse,Shield,Sparkles,Swords,Zap,Target} from 'lucide-re
 import {seasonCard,themeColors} from '@/lib/season-manifest';
 import commonArt from '@/data/common-master-art.json';
 import {RUNE_DUNGEON_FLOORS,dungeonEnemyRotations,worldFloorNumber,runeWorld} from '@/lib/rune-dungeon';
-import {teamBattleStart,teamResolve,teamSuggest,teamTargets,teamMoveInfo,type TeamState,type TeamFighter,type TeamCommand,type TeamMove,type TeamEvent} from '@/lib/rune-team-battle';
+import {teamBattleStart,teamResolve,teamSuggest,teamTargets,teamMoveInfo,teamSmartTarget,nextUnplannedGuardian,type TeamState,type TeamFighter,type TeamCommand,type TeamMove,type TeamEvent} from '@/lib/rune-team-battle';
 import {ArenaEnvironment,AmbientParticles,BossEntrance,GreatNest,FloatingCombatText,battleStyles,type BattleEffect} from '../../battle-fx';
 import {ThemeAttack,ThemeSupport,themeInk,fxTheme} from '../../theme-combat-fx';
 import styles from './team-preview.module.css';
@@ -55,6 +55,7 @@ export default function TeamBattlePreview(){
  const [display,setDisplay]=useState<TeamState|null>(null);
  const [fx,setFx]=useState<TeamEvent|null>(null),[busy,setBusy]=useState(false),[cinematic,setCinematic]=useState(true),[chosen,setChosen]=useState('player:0'),[targeting,setTargeting]=useState(false);
  const [mobilePreview,setMobilePreview]=useState(false),[setupOpen,setSetupOpen]=useState(false);
+ const [planned,setPlanned]=useState<string[]>([]),[manualTargets,setManualTargets]=useState<Record<string,string>>({});
  const stageRef=useRef<HTMLDivElement>(null),arenaRef=useRef<HTMLElement>(null);
  const timers=useRef<ReturnType<typeof setTimeout>[]>([]),pending=useRef<(()=>void)|null>(null);
  useEffect(()=>()=>{timers.current.forEach(clearTimeout)},[]);
@@ -63,17 +64,30 @@ export default function TeamBattlePreview(){
  const world=runeWorld(floorData.world),intents=state.status==='playing'?teamSuggest(state,'enemy'):[];
  const active=state.player.find(f=>f.key===chosen&&f.hp>0)||state.player.find(f=>f.hp>0),activeCommand=commands.find(c=>c.actor===active?.key);
  const legal=active&&activeCommand?teamTargets(state,active,activeCommand.move):[];
- function launch(n=floor){if(busy)return;try{const next=newBattle(n,team);setState(next);setCommands(teamSuggest(next,'player'));setError('');setFloor(n);setChosen('player:0');setTargeting(false);setSetupOpen(false);requestAnimationFrame(()=>arenaRef.current?.scrollIntoView({behavior:'instant',block:'start'}))}catch(e){setError(e instanceof Error?e.message:'Choose three Guardians.');}}
- function chooseMove(move:TeamMove){if(busy||!active||!teamMoveInfo(active,move).ready)return;const targets=teamTargets(state,active,move);if(!targets.length)return;const prior=targets.find(t=>t.key===activeCommand?.target);setCommands(old=>old.map(c=>c.actor===active.key?{actor:active.key,move,target:prior?.key||targets[0].key}:c));setTargeting(true)}
+ function launch(n=floor){if(busy)return;try{const next=newBattle(n,team);setState(next);setCommands(teamSuggest(next,'player'));setError('');setFloor(n);setChosen('player:0');setTargeting(false);setPlanned([]);setManualTargets({});setSetupOpen(false);requestAnimationFrame(()=>arenaRef.current?.scrollIntoView({behavior:'instant',block:'start'}))}catch(e){setError(e instanceof Error?e.message:'Choose three Guardians.');}}
+ function advance(actor:string){
+  const nextPlanned=[...new Set([...planned,actor])];setPlanned(nextPlanned);setTargeting(false);
+  const next=nextUnplannedGuardian(state,actor,nextPlanned);if(next)setChosen(next);
+ }
+ function chooseMove(move:TeamMove){
+  if(busy||!active||!teamMoveInfo(active,move).ready)return;
+  const target=teamSmartTarget(state,active,move,manualTargets[active.key]);
+  if(!target)return;
+  setCommands(old=>old.map(c=>c.actor===active.key?{actor:active.key,move,target}:c));advance(active.key);
+ }
  function tap(f:TeamFighter){
   if(busy||state.status!=='playing'||f.hp===0)return;
-  if(active&&activeCommand&&legal.some(t=>t.key===f.key)&&(targeting||f.key.startsWith('enemy'))){setCommands(old=>old.map(c=>c.actor===active.key?{...c,target:f.key}:c));setTargeting(false);return;}
+  if(active&&activeCommand&&legal.some(t=>t.key===f.key)&&(targeting||f.key.startsWith('enemy'))){
+   setCommands(old=>old.map(c=>c.actor===active.key?{...c,target:f.key}:c));
+   setManualTargets(old=>({...old,[active.key]:f.key}));
+   if(targeting)advance(active.key);else setTargeting(false);return;
+  }
   if(f.key.startsWith('player')){setChosen(f.key);setTargeting(false);}
  }
  function resolve(){
   if(busy)return;
   try{const next=teamResolve(state,commands);setError('');setTargeting(false);
-   const finish=()=>{timers.current.forEach(clearTimeout);timers.current=[];pending.current=null;setState(next);setCommands(next.status==='playing'?teamSuggest(next,'player'):[]);setFx(null);setDisplay(null);setBusy(false);setChosen(next.player.find(f=>f.hp>0)?.key||'player:0')};
+   const finish=()=>{timers.current.forEach(clearTimeout);timers.current=[];pending.current=null;setState(next);setCommands(next.status==='playing'?teamSuggest(next,'player'):[]);setFx(null);setDisplay(null);setBusy(false);setPlanned([]);setManualTargets({});setChosen(next.player.find(f=>f.hp>0)?.key||'player:0')};
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!cinematic||!next.events.length){finish();return;}
    pending.current=finish;setDisplay(state);setBusy(true);
    requestAnimationFrame(()=>arenaRef.current?.scrollIntoView({behavior:'instant',block:'start'}));
@@ -104,10 +118,10 @@ export default function TeamBattlePreview(){
  <TeamEffects key={fx?fx.actor+':'+fx.target+':'+fx.kind:'idle'} event={fx} state={state} stageRef={stageRef}/>
  </div>
  {state.status==='playing'&&active&&activeCommand?<div className={styles.dock}>
- <div className={styles.dockHeader}><div><span>COMMAND · {seasonCard(active.id)!.battleClass.toUpperCase()}</span><strong>{seasonCard(active.id)!.name}</strong><small>{targeting?'Tap a glowing ally or rival to aim this skill.':'Tap a Guardian to choose a move, or use your suggested team plan.'}</small></div><div className={styles.planned}><strong>Target</strong><small>{seasonCard([...state.player,...state.enemy].find(f=>f.key===activeCommand.target)!.id)!.name}</small></div></div>
+ <div className={styles.dockHeader}><div><span>COMMAND · {seasonCard(active.id)!.battleClass.toUpperCase()}</span><strong>{seasonCard(active.id)!.name}</strong><small>{targeting?'Tap the glowing Guardian you want to target.':planned.length===commands.length?'Team ready! Unleash attacks or edit any Guardian.':'Choose a skill. Smart aim picks a target and moves to the next Guardian.'}</small></div><button type="button" className={styles.planned} disabled={busy} aria-pressed={targeting} onClick={()=>setTargeting(v=>!v)}><strong>{targeting?'Tap to aim':'Smart target · change'}</strong><small>{seasonCard([...state.player,...state.enemy].find(f=>f.key===activeCommand.target)!.id)!.name} <Target size={13}/></small></button></div>
  <div className={styles.skillDeck}>{MOVES.map(move=>{const m=teamMoveInfo(active,move);if(m.effect==='none')return null;const Icon=move==='strike'?Swords:move==='special'?Sparkles:m.effect==='guard'?Shield:m.effect==='heal'?HeartPulse:Zap;return <button type="button" key={move} className={styles.skill} data-special={move==='special'} aria-pressed={activeCommand.move===move} disabled={busy||!m.ready} onClick={()=>chooseMove(move)}><Icon size={25}/><span><strong>{m.label}</strong><small>{m.ready?(m.cost?m.cost+(m.cost===1?' Rune · ':' Runes · '):'')+(effectHelp[m.effect]||''): 'Recharging · '+m.cost+' Runes'}</small></span></button>})}</div>
- <div className={styles.teamPlan}>{commands.map(cmd=>{const f=state.player.find(f=>f.key===cmd.actor)!;return <button type="button" disabled={busy} key={f.key} aria-pressed={active?.key===f.key} onClick={()=>{setChosen(f.key);setTargeting(false)}}><strong>{seasonCard(f.id)!.name}</strong><small>{teamMoveInfo(f,cmd.move).label}</small></button>})}</div>
- <div className={styles.buttons}><button className={styles.secondary} disabled={busy} aria-pressed={cinematic} onClick={()=>setCinematic(v=>!v)}>{cinematic?'Effects on':'Effects off'}</button>{busy?<button onClick={()=>pending.current?.()}>Skip effects</button>:<><button className={styles.secondary} onClick={()=>{setCommands(teamSuggest(state,'player'));setTargeting(false)}}>Suggest team moves</button><button className={styles.resolve} onClick={resolve}>Unleash team attacks <ArrowRight size={18}/></button></>}</div>
+ <div className={styles.teamPlan}>{commands.map(cmd=>{const f=state.player.find(f=>f.key===cmd.actor)!;return <button type="button" disabled={busy} key={f.key} aria-pressed={active?.key===f.key} onClick={()=>{setChosen(f.key);setTargeting(false)}}><strong>{planned.includes(f.key)?'✓ ':''}{seasonCard(f.id)!.name}</strong><small>{teamMoveInfo(f,cmd.move).label} → {seasonCard([...state.player,...state.enemy].find(g=>g.key===cmd.target)!.id)!.name}</small></button>})}</div>
+ <div className={styles.buttons}><button className={styles.secondary} disabled={busy} aria-pressed={cinematic} onClick={()=>setCinematic(v=>!v)}>{cinematic?'Effects on':'Effects off'}</button>{busy?<button onClick={()=>pending.current?.()}>Skip effects</button>:<><button className={styles.secondary} onClick={()=>{setCommands(teamSuggest(state,'player'));setTargeting(false);setPlanned([]);setManualTargets({});setChosen(state.player.find(f=>f.hp>0)?.key||'player:0')}}>Auto-plan team</button><button className={styles.resolve} onClick={resolve}>Unleash team attacks <ArrowRight size={18}/></button></>}</div>
  </div>:<div className={styles.result}><Sparkles/><h2>{state.status==='won'?'Victory — your team won!':'A new strategy awaits'}</h2><button onClick={()=>launch(state.floor)}>Retry level</button>{state.status==='won'&&worldFloorNumber(state.floor)<10&&<button onClick={()=>launch(state.floor+1)}>Next level <ArrowRight size={17}/></button>}</div>}
  <details className={styles.tactics}><summary>Rival plans & battle recap</summary>{intents.map(cmd=>{const f=state.enemy.find(f=>f.key===cmd.actor)!;return <small key={f.key}>{seasonCard(f.id)!.name} plans {teamMoveInfo(f,cmd.move).label}</small>})}<div role="status" aria-live="polite">{state.log.map((entry,i)=><p key={i}>{entry}</p>)}</div></details>
  {error&&<p role="alert">{error}</p>}</section><footer>Three-on-three practice preview only. No account changes, Rune Energy, rewards or payments.</footer></main></div>;

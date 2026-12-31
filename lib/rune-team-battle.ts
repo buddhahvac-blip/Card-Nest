@@ -40,6 +40,20 @@ export function teamTargets(state:TeamState,f:TeamFighter,move:TeamMove){
  const effect=teamMoveInfo(f,move).effect,side=sideOf(f.key),own=state[side],other=state[side==='player'?'enemy':'player'];
  return living(['guard','heal','haste'].includes(effect)?own:other);
 }
+/** Choose a useful legal target for the chosen skill, retaining an explicit valid target. */
+export function teamSmartTarget(state:TeamState,f:TeamFighter,move:TeamMove,preferred?:string){
+ const targets=teamTargets(state,f,move),effect=teamMoveInfo(f,move).effect,c=card(f.id);
+ if(!targets.length)return undefined;
+ if(preferred&&targets.some(t=>t.key===preferred))return preferred;
+ if(effect==='heal'||effect==='guard')return [...targets].sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp||a.guard-b.guard||a.key.localeCompare(b.key))[0].key;
+ if(effect==='haste')return [...targets].sort((a,b)=>card(b.id).attack-card(a.id).attack||card(a.id).speed-card(b.id).speed||a.key.localeCompare(b.key))[0].key;
+ return [...targets].sort((a,b)=>Number(b.exposed)-Number(a.exposed)||affinityMultiplier(c.theme,card(b.id))-affinityMultiplier(c.theme,card(a.id))||a.hp-b.hp||a.key.localeCompare(b.key))[0].key;
+}
+export function nextUnplannedGuardian(state:TeamState,actor:string,planned:readonly string[]){
+ const alive=living(state.player),index=alive.findIndex(f=>f.key===actor);
+ for(let i=1;i<=alive.length;i++){const f=alive[(index+i)%alive.length];if(f&&!planned.includes(f.key))return f.key;}
+ return undefined;
+}
 export function teamSuggest(state:TeamState,side:TeamSide):TeamCommand[]{
  const own=state[side],other=state[side==='player'?'enemy':'player'],foes=living(other),allies=living(own);
  return allies.map((f,index)=>{
