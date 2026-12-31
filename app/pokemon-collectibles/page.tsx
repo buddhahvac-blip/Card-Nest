@@ -141,19 +141,19 @@ const catalog = [
    {
     "sku": "E21",
     "name": "Perfect Order",
-    "price": 19,
+    "price": 8,
     "format": "Sleeved booster"
    },
    {
     "sku": "E22",
     "name": "Pitch Black",
-    "price": 18,
+    "price": 7,
     "format": "Sleeved booster"
    },
    {
     "sku": "E36",
     "name": "Delta Reign",
-    "price": 20,
+    "price": 8,
     "format": "Single booster"
    },
    {

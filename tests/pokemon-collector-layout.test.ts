@@ -46,3 +46,9 @@ test('all 14 previously published ETB market references remain separate from ret
  assert.match(page,/Reference only · quote required/);assert.match(page,/not live quotes or guaranteed selling prices/);assert.match(page,/Hawaiʻi pricing, availability, taxes and shipping may differ/);
  assert.equal(marketPrices['Evolving Skies'].productId,242443);assert.equal(marketPrices['Temporal Forces'].variant,'Walking Wake');assert.equal(marketPrices['Paradox Rift'].variant,'Roaring Moon');
 });
+
+test('owner-approved single booster prices apply only to the specified customer SKUs',()=>{
+ const price=(sku:string)=>items.find(p=>p.sku===sku)?.price;
+ assert.equal(price('E36'),8);assert.equal(price('E22'),7);assert.equal(price('E21'),8);
+ assert.equal(price('E17'),55);assert.equal(price('E19'),60);
+});
