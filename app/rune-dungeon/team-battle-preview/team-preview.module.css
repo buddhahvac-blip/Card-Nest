@@ -1,0 +1,41 @@
+.lab{max-width:1120px;margin:auto;padding:20px;color:#183f43;font-family:system-ui,sans-serif;background:#f4faf2}
+.lab .header{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#2a6269;color:#fff9e8;border-radius:14px;padding:13px 18px;gap:12px;min-height:0}
+.header a{color:#fff4cc;text-decoration:none;font-weight:800}.header span{font-size:11px;font-weight:800}
+.intro{padding:32px;border-radius:20px;margin:18px 0;background-position:center;background-size:cover;color:#fff5df}
+.intro h1{font-size:clamp(33px,5vw,57px);margin:10px 0;line-height:1.05;color:#fff5df}
+.intro p{max-width:680px;line-height:1.6}.intro small,.arenaTitle small{letter-spacing:.1em;font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:10px}.tags span{background:#f3d996;color:#24444a;padding:5px 9px;border-radius:30px;font-size:12px;font-weight:700}
+.setup,.arena{padding:23px;border:1px solid #c5d8c6;background:#fffdf3;border-radius:18px;margin-bottom:16px}
+.setup h2,.arena h2,.arena h3{color:#183f43;margin:0 0 12px}.setupGrid,.commands{display:grid;gap:12px}
+.setupGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.commands{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lab label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#244a4e}
+.lab select{width:100%;font:inherit;min-height:44px;border:1px solid #87aca2;border-radius:9px;padding:8px;color:#173d3f;background:#fff;max-width:100%}
+.lab button{background:#eccd84;color:#183c40;font:700 14px system-ui;border:1px solid #d0ad68;padding:12px 17px;border-radius:10px;cursor:pointer;min-height:44px;margin-top:12px}
+.lab button:hover{background:#ffe3a1}.lab button:focus-visible,.lab select:focus-visible,.lab a:focus-visible{outline:3px solid #347c78;outline-offset:3px}
+.arena{background:linear-gradient(150deg,#fdf8e9,#e9f4ea)}.arenaTitle{display:flex;align-items:center;justify-content:space-between;gap:12px}.arenaTitle b{background:#28636a;color:#fff;padding:8px 14px;border-radius:20px}
+.fighterGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fighter{display:flex;align-items:center;min-width:0;padding:12px;border-radius:15px;border:2px solid;background:white;gap:12px;box-shadow:0 3px 9px #2e626212}
+.fighter[data-down=true]{opacity:.52;filter:grayscale(.65)}.picture{position:relative;width:min(31%,115px);aspect-ratio:2/3;flex:none;overflow:hidden;border-radius:9px;background:#e4ece5}
+.fighterCopy{display:grid;gap:7px;min-width:0;flex:1}.fighterCopy strong{font-size:17px;overflow-wrap:anywhere}.fighterCopy small,.fighterCopy span{font-size:11px;color:#4b6867}.fighterCopy b{font-size:11px;color:#914725}
+.hp{height:9px;border-radius:30px;background:#dce6df;overflow:hidden}.hp i{display:block;background:#2d9b75;height:100%;transition:width .25s}
+.intents{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:12px;background:#e6f1e9;border-radius:12px;margin:13px 0;color:#2d5c5a}.intents small{background:#fff;padding:6px;border-radius:6px}
+.divider{margin:20px 0 12px;text-align:center;font-weight:800;letter-spacing:.12em;color:#39736a}
+.command{display:grid;gap:7px;background:#fff;border:1px solid #c0d8ca;border-radius:12px;padding:12px}.command small{color:#528079;font-size:11px}
+.arena h3{margin-top:17px}.buttons,.result{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.buttons .secondary{background:#fff;border-color:#86aaa3}
+.log{margin-top:17px;padding:15px;background:#e4f1e8;border-radius:12px}.log p{margin:5px 0;line-height:1.4;font-size:13px}
+.lab footer{color:#52726d;font-size:12px;text-align:center;display:block;background:none;margin:20px 0}
+@media(max-width:800px){.setupGrid{grid-template-columns:1fr 1fr}.fighter{flex-direction:column;align-items:stretch;padding:8px}.picture{width:100%;max-width:110px;margin:auto}.fighterCopy strong{font-size:14px}.fighterCopy span,.fighterCopy small{font-size:10px}}
+@media(max-width:560px){.lab{padding:9px}.intro,.setup,.arena{padding:14px;border-radius:12px}.fighterGrid{gap:5px}.fighter{padding:5px;gap:6px}.commands{grid-template-columns:1fr}.setupGrid{grid-template-columns:1fr}.fighterCopy strong{font-size:12px}.fighterCopy span{font-size:9px}.arenaTitle h2{font-size:20px}.arenaTitle b{font-size:12px}.buttons button{flex:1}.header span{display:none}}
+.crest{float:right;width:clamp(85px,15vw,164px);height:auto;object-fit:contain;margin:0 0 12px 18px;filter:drop-shadow(0 5px 22px #f6dca07a)}
+.fighter{position:relative;isolation:isolate}.damageFx{position:absolute;right:12px;top:5px;z-index:4;font-size:19px;letter-spacing:-.02em;font-weight:950;color:#bd4126;text-shadow:0 1px 3px white;animation:floatHit .25s both;pointer-events:none}
+.fighter[data-fx-role=actor]{animation:attackLunge .25s ease-out}.fighter[data-fx-role=target][data-fx-kind=damage]{animation:hitReact .25s ease-out}
+.fighter[data-fx-role=target][data-fx-kind=guard]{animation:shieldGlow .25s both}.fighter[data-fx-role=target][data-fx-kind=heal]{animation:healGlow .25s both}
+.fighter[data-fx-kind=heal] .damageFx{color:#17804d}.fighter[data-fx-kind=guard] .damageFx{color:#275f9f}.fighter[data-fx-kind=haste] .damageFx,.fighter[data-fx-kind=expose] .damageFx{color:#6d499e}
+.bossBanner{padding:12px;margin-top:12px;text-align:center;font-weight:900;letter-spacing:.09em;color:#fff3d1;border-radius:10px;background:linear-gradient(110deg,#633c67,#2b3b66,#633c67);box-shadow:0 0 20px #d49d664d;animation:bossEntry .75s both}
+.lab button:disabled{opacity:.55;cursor:wait}.lab select:disabled{opacity:.7}
+@keyframes attackLunge{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px) scale(1.035);box-shadow:0 0 18px #e5b75a}}
+@keyframes hitReact{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px);background:#ffd4bf;box-shadow:0 0 20px #ff966b}65%{transform:translateX(4px)}}
+@keyframes shieldGlow{0%,100%{box-shadow:0 0 0 #5696d4}40%{box-shadow:0 0 28px 5px #5696d4;background:#dbefff}}
+@keyframes healGlow{0%,100%{box-shadow:0 0 0 #6bb78d}40%{box-shadow:0 0 28px 5px #6bb78d;background:#e7ffe6}}
+@keyframes floatHit{0%{transform:translateY(6px);opacity:0}35%{opacity:1}100%{transform:translateY(-12px);opacity:1}}
+@keyframes bossEntry{from{opacity:0;transform:scale(.96);letter-spacing:.2em}to{opacity:1;transform:scale(1);letter-spacing:.09em}}
+@media(prefers-reduced-motion:reduce){.fighter,.damageFx,.bossBanner{animation:none!important}.hp i{transition:none!important}}
