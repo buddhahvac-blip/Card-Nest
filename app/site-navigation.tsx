@@ -1,9 +1,9 @@
 'use client';
 
 import {useEffect,useId,useRef,useState,type MouseEvent} from 'react';
-import {ChevronDown,Gift,Menu,UserRound,X} from 'lucide-react';
+import {ChevronDown,Compass,Gift,Menu,UserRound,X} from 'lucide-react';
 import Image from 'next/image';
-import {navigationGroups,navigationHome,navigationPacks,navigationAccount,navigationMobileQuickLinks,type NavigationItem} from '@/lib/site-navigation';
+import {navigationDungeon,navigationGroups,navigationHome,navigationPacks,navigationAccount,navigationMobileQuickLinks,type NavigationItem} from '@/lib/site-navigation';
 import styles from './site-navigation.module.css';
 
 type Props={page?:string;go?:(page:string)=>void;goPacks?:()=>void};
@@ -59,6 +59,7 @@ export default function SiteNavigation({page,go,goPacks}:Props){
       <Image src="/brand/nestrune-crest.webp" width={48} height={48} alt="" className={styles.crest} priority/>
       <span>Nest<span className={styles.gold}>Rune</span><small>A WORLD WORTH COLLECTING</small></span>
     </a>
+    <a href={navigationDungeon.href} className={styles.dungeon} onClick={event=>activate(event,navigationDungeon)}><Compass size={17} aria-hidden="true"/><span>{navigationDungeon.label}</span></a>
     <button ref={mobileButton} className={styles.mobileToggle} type="button" aria-label={mobileOpen?'Close navigation':'Open navigation'} aria-controls={id+'-nav'} aria-expanded={mobileOpen} onClick={()=>{setMobileOpen(!mobileOpen);setOpenGroup(null);}}>
       {mobileOpen?<X size={22}/>:<Menu size={22}/>}
     </button>

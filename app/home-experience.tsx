@@ -35,12 +35,12 @@ export default function HomeExperience({go}:Props){
       <div className="cn-world-hero-glow" aria-hidden="true"/>
       <div className="cn-world-copy">
         <span className="cn-season-pill"><Sparkles size={14}/> SEASON ONE · THE FIRST FLIGHT · V3 VISION</span>
-        <h1 id="nestrune-home-title">Collect the Guardians.<br/><span>Build your Nest.</span><br/>Enter the Battle.</h1>
-        <p>Step into the Garden of Lands, discover original Guardians, grow a collection that feels personal, and bring your favorites into fast strategic Nest Battles.</p>
+        <h1 id="nestrune-home-title">Collect the Guardians.<br/><span>Build your Nest.</span><br/>Explore the Dungeons.</h1>
+        <p>Step into the Garden of Lands, discover original Guardians, grow a collection that feels personal, and bring your favorites into the Rune Dungeon adventure.</p>
         <div className="cn-hero-actions">
-          <button className="cn-primary-cta" onClick={()=>scrollTo('nestrune-paths')}>ENTER THE WORLD <ArrowRight size={17}/></button>
+          <Link className="cn-primary-cta" href="/rune-dungeon">PLAY RUNE DUNGEON <ArrowRight size={17}/></Link>
           <button className="cn-secondary-cta" onClick={()=>scrollTo('packs')}>OPEN A FREE PACK</button>
-          <Link className="cn-text-cta" href="/play">TRY NEST BATTLES ↗</Link>
+          <button className="cn-text-cta" onClick={()=>scrollTo('nestrune-paths')}>EXPLORE THE WORLD ↗</button>
         </div>
         <div className="cn-hero-proof" aria-label="NestRune Season One overview">
           <span><strong>369</strong> Season One Guardians</span>
@@ -95,10 +95,10 @@ export default function HomeExperience({go}:Props){
           <span className="cn-path-number">02</span><PackageOpen size={30}/><span className="cn-path-kicker">COLLECT</span>
           <strong>Build Your Nest</strong><p>Open Season One packs, discover rarities and give every new Guardian a place in your collection.</p><span className="cn-path-link">CHOOSE A PACK <ArrowRight size={15}/></span>
         </button>
-        <button className="cn-path-card" onClick={()=>go('Nest Battles')}>
-          <span className="cn-path-number">03</span><Swords size={30}/><span className="cn-path-kicker">BATTLE</span>
-          <strong>Protect the Great Nest</strong><p>Turn the Guardians you love into a team built around timing, roles, counters and synergy.</p><span className="cn-path-link">PLAY THE V3 CONCEPT <ArrowRight size={15}/></span>
-        </button>
+        <Link className="cn-path-card" style={{display:'block',textDecoration:'none'}} href="/rune-dungeon">
+          <span className="cn-path-number">03</span><Swords size={30}/><span className="cn-path-kicker">ADVENTURE</span>
+          <strong>Explore Rune Dungeon</strong><p>Journey through three Rune Worlds, face world bosses, and build a team of Guardians for your next challenge.</p><span className="cn-path-link">ENTER RUNE DUNGEON <ArrowRight size={15}/></span>
+        </Link>
       </div>
     </section>
 
@@ -110,7 +110,7 @@ export default function HomeExperience({go}:Props){
         <div className="cn-battle-chips" aria-label="Nest Battle strategy roles"><span>ATTACK</span><span>GUARD</span><span>SUPPORT</span><span>SYNERGY</span></div>
         <blockquote>Every rarity should have a reason to matter. A clever Common can still become the Guardian that wins the battle.</blockquote>
         <div className="cn-hero-actions">
-          <Link className="cn-primary-cta" href="/play">PLAY PRACTICE BATTLE <ArrowRight size={17}/></Link>
+          <Link className="cn-secondary-cta" href="/play">TRY PRACTICE BATTLE <ArrowRight size={17}/></Link>
           <button className="cn-secondary-cta" onClick={()=>go('My Nest')}>BUILD YOUR NEST</button>
         </div>
         <small>V3 gameplay is an evolving prototype. Current battle values are balance targets, not final competitive rules.</small>

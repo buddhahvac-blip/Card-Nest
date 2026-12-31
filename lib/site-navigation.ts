@@ -20,10 +20,10 @@ export const navigationGroups: readonly NavigationGroup[] = [
     {label:'Become a seller',href:'/live/sellers',note:'Apply for the private pilot'},
   ]},
   {label:'Collect & Play',items:[
+    {label:'Rune Dungeon',href:'/rune-dungeon',note:'Explore the Rune Worlds'},
     {label:'Season One',href:'/#Season%201',section:'Season 1'},
     {label:'Discover Guardians',href:'/#Discover',section:'Discover'},
-    {label:'Nest Battles',href:'/play'},
-    {label:'Rune Dungeon',href:'/rune-dungeon'},
+    {label:'Nest Battles',href:'/play',note:'Practice alpha'},
     {label:'Digital card game',href:'/digital-card-game'},
     {label:'Collector showcase',href:'/showcase'},
     {label:'Collection albums',href:'/albums'},
@@ -49,3 +49,6 @@ export const navigationMobileQuickLinks:readonly NavigationItem[]=[
 export const navigationHome: NavigationItem = {label:'NestRune home',href:'/#Explore',section:'Explore'};
 export const navigationPacks: NavigationItem = {label:'Free Packs',href:'/#packs'};
 export const navigationAccount: NavigationItem = {label:'My Nest',href:'/#My%20Nest',section:'My Nest'};
+
+// Always-visible shortcut to the primary playable adventure.
+export const navigationDungeon: NavigationItem = {label:'Rune Dungeon',href:'/rune-dungeon'};

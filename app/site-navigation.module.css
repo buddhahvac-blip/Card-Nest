@@ -97,3 +97,9 @@
 .panel a:hover,.panel a[aria-current=page]{color:#634718;background:#f6e7bd}
 .account{color:#fff0cf}
 @media(max-width:960px){.header .nav{background:#f5fbf3;border-bottom-color:#d5bb7a}.header .nav .groupButton{color:#244b4b}.header .nav .panel{background:#e7f2ea}.quickLinks a{color:#24544b;background:#fffdf4;border-color:#accdbb}.quickLinks a:last-child{background:#f6e7bd}}
+
+/* One-tap entry to the primary adventure, independent of the menu. */
+.dungeon{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #f1cf87;background:#f1cf87;color:#18342f;font-size:13px;font-weight:800;white-space:nowrap;text-decoration:none}
+.dungeon:hover{background:#ffdfa3;color:#18342f}
+@media(min-width:961px) and (max-width:1250px){.header{gap:8px;padding-inline:12px}.header .nav{gap:3px}.groupButton{padding-inline:5px}.dungeon,.freePacks,.account{padding-inline:8px}}
+@media(max-width:960px){.dungeon{grid-row:2;grid-column:1/-1;width:100%;min-height:44px}.header .nav{max-height:calc(100dvh - 126px)}}

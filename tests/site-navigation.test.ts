@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {navigationGroups,navigationHome,navigationAccount,navigationPacks,navigationMobileQuickLinks} from '../lib/site-navigation';
+import {navigationDungeon,navigationGroups,navigationHome,navigationAccount,navigationPacks,navigationMobileQuickLinks} from '../lib/site-navigation';
 
 test('grouped navigation retains existing destinations and new collector entry points',()=>{
  const items=[navigationHome,navigationAccount,navigationPacks,...navigationGroups.flatMap(g=>g.items)];
@@ -46,4 +46,18 @@ test('mobile navigation exposes direct collector paths and retains thumb-friendl
  assert.match(css,/\.quickLinks a\{[^}]*min-height:44px/);
  assert.match(auth,/authDestination\(q\.get\('next'\),q\.get\('room'\)\)/);
  assert.match(live,/authReturnQuery\('live-practice',invitedRoom\)/);
+});
+
+test('Rune Dungeon is the primary always-visible play entry, with Nest Battles still available',()=>{
+ const items=navigationGroups.find(g=>g.label==='Collect & Play')!.items;
+ assert.equal(items[0].href,'/rune-dungeon');
+ assert.ok(items.some(i=>i.href==='/play'));
+ assert.equal(navigationDungeon.href,'/rune-dungeon');
+ const header=readFileSync('app/site-navigation.tsx','utf8');
+ const css=readFileSync('app/site-navigation.module.css','utf8');
+ const home=readFileSync('app/home-experience.tsx','utf8');
+ assert.match(header,/href=\{navigationDungeon.href\}/);
+ assert.match(css,/\.dungeon\{grid-row:2;grid-column:1\/-1;/);
+ assert.match(home,/<Link className="cn-primary-cta" href="\/rune-dungeon">PLAY RUNE DUNGEON/);
+ assert.match(home,/<Link className="cn-secondary-cta" href="\/play">TRY PRACTICE BATTLE/);
 });
