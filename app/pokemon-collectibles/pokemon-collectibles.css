@@ -142,3 +142,42 @@
  .nr-poke-market small{font-size:9px;letter-spacing:.3px}
  .nr-poke-market-feature{max-width:none}.nr-poke-market-feature strong{font-size:34px}
 }
+
+/* Sunny collector shop: existing approved product art, prices and inquiry flow. */
+.nr-poke{--pk-bg:#f8f7eb;--pk-panel:#fffdf6;--pk-gold:#80551c;--pk-cream:#214747;--pk-muted:#49666a;--pk-line:#b9d1c4;color-scheme:light;background:radial-gradient(ellipse at 40% 0%,#d8f0e4,transparent 43rem),linear-gradient(160deg,#fff8df,#edf8f4 60%,#fffaf1)}
+.nr-poke-header{border-bottom-color:#c4d2b4}
+.nr-poke-brand small{color:#5a706c}
+.nr-poke-nav a,.nr-poke-outline{background:#fffdf6;color:#27554e;border-color:#a6c6b8}
+.nr-poke-nav a:hover,.nr-poke-outline:hover{background:#e0f2e8;border-color:#5d9888}
+.nr-poke-hero{color:#214747;background:#fff6d8;border-color:#d3b879;box-shadow:0 16px 42px #59706520}
+.nr-poke-cover-panel{background:#f5eacc;box-shadow:0 0 12px #70581e22}
+.nr-poke-cover-panel img{filter:saturate(1.1) brightness(1.04)}
+.nr-poke-hero:after{background:linear-gradient(90deg,#fff7e2 0%,#fff7e2fa 32%,#fff7e2dd 44%,#fff7e24a 66%,#fff7e210 100%)}
+.nr-poke-hero p{color:#315c5d}
+.nr-poke-kicker b{border-color:#bc9960;background:#fff1bd}
+.nr-poke-hero-caption{color:#fffaf0;background:#356969dd}
+.nr-poke-gold{background:linear-gradient(120deg,#ffeab0,#eec66a);border-color:#c89b42;color:#263b32;box-shadow:0 4px 13px #b68e3624}
+.nr-poke-trust>div>span{color:#856022}
+.nr-poke-notice{background:#fff4d0;border-color:#e1c785;color:#3c5d5a}
+.nr-poke-feature,.nr-poke-world{background:linear-gradient(140deg,#fffdf5,#dff2e8);border-color:#bdd5bd}
+.nr-poke-card{background:linear-gradient(160deg,#fffef9,#f6fbf7);border-color:#c0d7c8;box-shadow:0 5px 16px #31574e12}
+.nr-poke-card:nth-child(3n+2){border-top:3px solid #e9b869}
+.nr-poke-card:nth-child(3n+1){border-top:3px solid #8bc7aa}
+.nr-poke-card:nth-child(3n){border-top:3px solid #91c1d9}
+.nr-poke-card-body h3{color:#234b4a}
+.nr-poke-photo{background:#fff;border-color:#d0e1d7}
+.nr-poke-stock{color:#755221;background:#fff3cf;border-color:#d8bc80}
+.nr-poke-stock i{background:#b47d2f}
+.nr-poke-stock-reported{color:#246845;background:#e4f4e5;border-color:#8fbe9d}
+.nr-poke-stock-reported i{background:#2d8752}
+.nr-poke-price strong{color:#244d49}
+.nr-poke-market{background:#edf6fa;border:1px solid #c0d9e2;border-radius:8px;padding:9px}
+.nr-poke-market strong{color:#285871}
+.nr-poke-market-source{color:#285871}.nr-poke-market-variant{color:#49666a}
+.nr-poke-world-seal{background:#fff1bf;color:#80551c;border-color:#bf9951}
+.nr-poke .ns-request{background:linear-gradient(145deg,#fffdf5,#e2f3ea);border-color:#bfd6c6}
+.nr-poke .ns-request :is(input,textarea,select){color:#214747;background:#fff;border-color:#a5c2b5}
+.nr-poke .ns-request select option{background:#fff;color:#214747}
+.nr-poke .ns-request .ns-request-confirm{color:#246845!important}.nr-poke .ns-request .ns-request-error{color:#a42929!important}
+.nr-poke :is(a,button,input,select,textarea):focus-visible{outline-color:#246e84}
+@media(max-width:740px){.nr-poke-hero:after{background:linear-gradient(0deg,#fff7e2 0%,#fff7e2 25%,#fff7e2f5 38%,#fff7e2c8 53%,#fff7e210 82%)}}

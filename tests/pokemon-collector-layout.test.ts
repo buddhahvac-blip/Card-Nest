@@ -5,7 +5,7 @@ import { marketPrices, marketSource, formatMarketPrice, formatMarketDate, type M
 
 const page=readFileSync('app/pokemon-collectibles/page.tsx','utf8');
 const catalog=JSON.parse(page.split('const catalog = ')[1].split(';\nconst extraPhotos:')[0]) as {title:string;items:{sku:string;name:string;price:number|null;format:string}[]}[];
-const extraPhotos=JSON.parse(page.split('const extraPhotos: Record<string,string> = ')[1].split(';\nconst catalogMarket:')[0]) as Record<string,string>;
+const extraPhotos=JSON.parse(page.split('const extraPhotos: Record<string,string> = ')[1].split(';\nconst productOptions')[0]) as Record<string,string>;
 const items=catalog.flatMap(group=>group.items);
 function assertWebp(asset:Buffer){assert.equal(asset.toString('ascii',0,4),'RIFF');assert.equal(asset.toString('ascii',8,12),'WEBP');}
 test('Pokémon customer catalog lists all 62 unique products with actual packaging references',()=>{
@@ -40,8 +40,8 @@ test('all 14 previously published ETB market references remain separate from ret
  const titles=Object.keys(marketPrices) as MarketProduct[];
  assert.equal(titles.length,14);assert.equal(new Set(Object.values(marketPrices).map(x=>x.productId)).size,14);
  for(const name of titles){const price=marketPrices[name];assert.ok(Number.isFinite(price.usd)&&price.usd>0);assert.match(price.asOf,/^\d{4}-\d{2}-\d{2}$/);assert.ok(!Number.isNaN(Date.parse(price.asOf)));assert.equal(marketSource(name),'https://ccgindex.com/item/'+price.productId);assert.match(formatMarketPrice(name),/^\$[\d,]+\.\d{2}$/);assert.match(formatMarketDate(name),/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);}
- assert.match(page,/E04:'30th Anniversary',E07:'Destined Rivals',E13:'Prismatic Evolutions',E14:'Surging Sparks'/);
- assert.match(page,/<MarketPrice product=\{catalogMarket\[p.sku\]!\}\/>/);
+ assert.match(page,/customerMarketReference\(p\)/);
+ assert.match(page,/DATED MARKET REFERENCE/);
  assert.match(page,/<MarketPrice product=\{p.title\}\/>/);
  assert.match(page,/Reference only · quote required/);assert.match(page,/not live quotes or guaranteed selling prices/);assert.match(page,/Hawaiʻi pricing, availability, taxes and shipping may differ/);
  assert.equal(marketPrices['Evolving Skies'].productId,242443);assert.equal(marketPrices['Temporal Forces'].variant,'Walking Wake');assert.equal(marketPrices['Paradox Rift'].variant,'Roaring Moon');

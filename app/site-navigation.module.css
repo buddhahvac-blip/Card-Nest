@@ -86,3 +86,14 @@
   .header{gap:4px;padding-inline:6px}
   .freePacks{padding-inline:6px;font-size:11px}
 }
+
+/* The shared crest and navigation feel like a sunlit guild entrance. */
+.header{background:#28636af5;border-bottom-color:#d6bd7b;box-shadow:0 3px 16px #153e4620}
+.brand{color:#fff9e9}.brand small{color:#e1efdf}
+.gold{color:#ffe19a}
+.groupButton,.mobileToggle{color:#fffaf0}
+.panel{background:#fffdf4;border-color:#cfbd89;box-shadow:0 12px 35px #1b41452b}
+.panel a{color:#244b4b}.panel a small{color:#47676a}
+.panel a:hover,.panel a[aria-current=page]{color:#634718;background:#f6e7bd}
+.account{color:#fff0cf}
+@media(max-width:960px){.header .nav{background:#f5fbf3;border-bottom-color:#d5bb7a}.header .nav .groupButton{color:#244b4b}.header .nav .panel{background:#e7f2ea}.quickLinks a{color:#24544b;background:#fffdf4;border-color:#accdbb}.quickLinks a:last-child{background:#f6e7bd}}

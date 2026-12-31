@@ -196,3 +196,73 @@ nav a.active{color:#ffd992}
   .cn-brand-banner-actions>*{min-width:0;white-space:normal;text-align:center}
   .cn-brand-banner-actions .cn-primary-cta{min-height:48px}
 }
+
+/* Daybreak: a warmer shared world, with brighter public storefront surfaces.
+   Keep original game art, dialogs, data and functionality intact. */
+body{background:radial-gradient(ellipse at 80% 0%,#467b703d,transparent 45rem),radial-gradient(ellipse at 8% 30%,#4a889234,transparent 35rem),#1a4246}
+body:has(.cn-brand-banner){color:#173b42;background:radial-gradient(ellipse at 75% 0%,#c9e8de,transparent 45rem),linear-gradient(180deg,#fff7e6,#edf8f3 54%,#fffaee)}
+body:has(.cn-brand-banner) .shell>.panel{background:#fffdf6;border-color:#bad7c9;color:#193e44;box-shadow:0 10px 32px #31574e12}
+body:has(.cn-brand-banner) .shell>.panel p{color:#385961}
+body:has(.cn-brand-banner) .shell>.panel .eyebrow,
+body:has(.cn-brand-banner) .cn-section-intro .eyebrow,
+body:has(.cn-brand-banner) .cn-pack-bridge .eyebrow{color:#886027}
+body:has(.cn-brand-banner) .shell>.panel .outline{background:#e8f5ed;border-color:#9dbeb2;color:#24564d}
+body:has(.cn-brand-banner) footer{color:#385961;border-color:#bfd6cc}
+.cn-brand-banner{background:#fffcf4;border-color:#cab47e;box-shadow:0 12px 32px #31574e16}
+.cn-brand-banner-art{filter:brightness(1.13) saturate(1.06)}
+.cn-brand-banner-bar strong{color:#214747}
+.cn-brand-banner-bar .eyebrow{color:#785525}
+.cn-brand-banner-bar .cn-secondary-cta{color:#24544b;background:#edf8f2;border-color:#a4c5b6}
+.cn-world-hero{color:#fff9e9;background:#2f737c;border-color:#c9af72;box-shadow:0 18px 48px #31574e28}
+.cn-world-hero-image{filter:brightness(1.19) saturate(1.1)}
+.cn-world-hero-shade{background:linear-gradient(90deg,#16444bf5 0%,#225b60d9 34%,#225b6065 58%,#18474b10 84%),linear-gradient(0deg,#17464b77,transparent 40%)}
+.cn-world-copy h1{color:#fffaf0;text-shadow:0 3px 18px #133e44}
+.cn-world-copy>p{color:#f0f7ee}
+.cn-season-pill{background:#24585ae0;color:#ffefc5;border-color:#f6d89291}
+.cn-hero-proof{color:#e4eee5}
+.cn-hero-card-caption,.cn-world-caption{background:#215458e8}
+.cn-founder-strip{background:linear-gradient(120deg,#fffdf0,#e2f3e9);border-color:#c7dace;box-shadow:0 12px 32px #31574e12}
+.cn-founder-strip h2,.cn-section-intro h2,.cn-pack-bridge h2{color:#214747}
+.cn-founder-strip p,.cn-section-intro p,.cn-pack-bridge p{color:#395b5b}
+.cn-founder-strip .eyebrow{color:#896126}
+.cn-founder-strip .cn-secondary-cta{background:#f8fffa;color:#24544b;border-color:#a4c5b6}
+.cn-path-card,.cn-path-card.featured{background:linear-gradient(145deg,#fffef7,#e5f3e7);color:#224947;border-color:#bed8bd;box-shadow:0 9px 28px #31574e15}
+.cn-path-card.featured{background:linear-gradient(145deg,#fff2c9,#fffdf6);border-color:#d4b16b}
+.cn-path-card:last-child{background:linear-gradient(145deg,#e2f3ff,#fff9ec);border-color:#b3d0e0}
+.cn-path-card>strong{color:#204743}.cn-path-card p{color:#3c5f60}
+.cn-path-card svg,.cn-path-kicker,.cn-path-link{color:#856022}.cn-path-number{color:#5c918b45}
+.cn-v3-feature{color:#fffcf2;background:radial-gradient(circle at 78% 45%,#6dbb9b55,transparent 50%),linear-gradient(135deg,#296f70,#22575d 65%,#276e75);box-shadow:0 15px 35px #31574e22}
+.cn-v3-copy>p,.cn-v3-copy small{color:#e4f3eb}
+.cn-v3-copy blockquote{color:#fff4d5}
+.cn-battle-chips span,.cn-mini-stats span{background:#214e50;color:#f4f8ef}
+.cn-hero-mobile-art{filter:brightness(1.19) saturate(1.1)}
+@media(max-width:780px){.cn-world-hero-shade{background:linear-gradient(180deg,#21575deb 0%,#245c63c7 36%,#2b797a29 67%,#21575db0 100%)}}
+
+/* One Piece: clear sea-glass surfaces while retaining approved banner and SKU art. */
+.op-site.op-site{color:#214747;color-scheme:light;background:radial-gradient(ellipse at 50% 0%,#c7e9ea,transparent 43rem),linear-gradient(165deg,#fff5da,#e8f5f4 75%,#fffaee)}
+.op-site .op-header{background:transparent;border-color:#c39e5a}
+.op-site .op-logo,.op-site .op-logo-mark,.op-site .op-logo span small{color:#80551c}
+.op-site .op-nav a{color:#234e51}.op-site .op-nav a[aria-current=page]{color:#80551c}
+.op-site .op-hero-banner-image{filter:brightness(1.1) saturate(1.05)}
+.op-site .op-intro,.op-site .op-section-description{color:#41666b}
+.op-site .op-intro strong,.op-site .op-section-heading,.op-site .op-heading-symbol{color:#80551c}
+.op-site .op-filter{background:#fffdf6;color:#27534e;border-color:#a1c5bc;box-shadow:none}
+.op-site .op-filter.selected{background:linear-gradient(#ffebae,#edc36c);border-color:#cda759;color:#214747}
+.op-site .op-notice{background:#fff2cc;color:#365a5c}
+.op-site .op-product{background:#fffdf7;border-color:#bed2c0;box-shadow:0 6px 16px #31574e16}
+.op-site .op-products-boosters .op-product,.op-site .op-products-graded .op-product{background:#fffdf7;border-color:#bed2c0}
+.op-site .op-product-image,.op-site .op-products-boosters .op-product-image,.op-site .op-products-graded .op-product-image{background:#eaf5f3}
+.op-site .op-product-copy h3{color:#214747}.op-site .op-product-copy p{color:#456569}
+.op-site .op-quantity{background:#fff1cd;color:#76511c;border-color:#d2b477}
+.op-site .op-inquiry{color:#27534e;background:#eff9f3;border-color:#8fbbaf}
+.op-site .op-inquiry:hover{background:#cde9dd;color:#153e46}
+.op-site .op-catalog-summary{color:#375e62}.op-site .op-catalog-summary a{color:#80551c}
+.op-site .op-bottom{background:#fffaf0;border-color:#b9d3c7}.op-site .op-bottom h2{color:#80551c}.op-site .op-bottom p{color:#426568}
+.op-site footer,.op-site footer a{color:#41666b}
+.op-site :is(button,a):focus-visible{outline-color:#246e84}
+body:has(.cn-brand-banner) .integrated-pack-store{color:#fffaf0;background:radial-gradient(ellipse at 50% 25%,#4c8a83,#285c63 75%);border-color:#c4b77c;box-shadow:0 16px 38px #31574e22}
+body:has(.cn-brand-banner) .family-explorer{color:#fff9ea;background:linear-gradient(115deg,#397b77,#285d65);border-color:#8dbab1}
+body:has(.cn-brand-banner) .family-explorer p{color:#e3f2e9}
+body:has(.cn-brand-banner) .viewer{color:#f7f1e1}
+body:has(.cn-brand-banner) .support-form{color:#214747}
+body:has(.cn-brand-banner) .support-form :is(input,textarea,select){color:#214747;background:#fffdf7;border-color:#aac9ba}

@@ -114,3 +114,29 @@
  .nr-retail-order-layout {grid-template-columns:1fr;gap:10px}.nr-retail-order-summary,.nr-retail-order-form {padding:15px}.nr-retail-contact {padding:14px;flex-direction:column;align-items:flex-start}.nr-retail-contact>div:last-child {flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}.nr-retail-footer {font-size:10px;padding-top:15px}.nr-retail-cart-dock {padding-left:12px;padding-right:12px}.nr-retail-cart-inner .nr-retail-gold-button {font-size:12px;min-height:44px;padding:10px 12px}.nr-retail-cart-inner strong {font-size:20px}.nr-retail:has(.nr-retail-order-form:focus-within) .nr-retail-cart-dock {display:none}
 }
 @media(max-width:349px){.nr-retail-grid {grid-template-columns:1fr}.nr-retail-card {padding:14px}.nr-retail-card-title,.nr-retail-prices {min-height:0}.nr-retail-price-line {flex-wrap:nowrap}.nr-retail-filter-row {grid-template-columns:1fr}.nr-retail-section-head {align-items:flex-start;flex-wrap:wrap}.nr-retail-date {display:none}}
+
+/* Dated market evidence is informational only. */
+.nr-retail-market-reference{border-top:1px solid currentColor;padding-top:8px;margin-top:6px;display:grid;gap:4px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}.nr-retail-market-reference a{text-decoration:underline;text-underline-offset:2px}.nr-retail-market-reference small{font-size:10px}
+
+/* Bright professional partner catalog, coordinated with the public collector shops. */
+.nr-retail{--nr-bg:#f3f8ee;--nr-panel:#fffdf6;--nr-panel-deep:#e9f5ed;--nr-gold:#80551c;--nr-cream:#214747;--nr-muted:#49666a;--nr-line:#b9d1c4;color-scheme:light;background:radial-gradient(ellipse at 50% 0%,#d2e9df,transparent 40rem),linear-gradient(160deg,#fff9e7,#edf7f1)}
+.nr-retail-brand small{color:#5a706c}.nr-retail-header{border-bottom-color:#c4d2b4}
+.nr-retail-outline-button,.nr-retail-home{background:#fffdf6;color:#27554e;border-color:#a6c6b8}
+.nr-retail-outline-button:hover,.nr-retail-home:hover{background:#e0f2e8}
+.nr-retail-hero,.nr-retail-contact{background:linear-gradient(135deg,#fffdf0,#dff2e9);border-color:#c6d9bf;box-shadow:0 12px 28px #31574e16}
+.nr-retail-hero p{color:#395f60}
+.nr-retail-notice{background:#fff3ce;color:#3c5d5a;border-color:#e1c785}.nr-retail-notice strong{color:#80551c}
+.nr-retail-filters,.nr-retail-order-summary,.nr-retail-order-form,.nr-retail-cart-dock{background:#fffdf6;border-color:#b9d1c4;color:#214747}
+.nr-retail-tab{background:#edf7f2;border-color:#a7c8b9;color:#315c59}
+.nr-retail-tab-active{background:linear-gradient(135deg,#ffecb7,#efc976);border-color:#c9a64f;color:#214747}
+.nr-retail-card{background:#fffef9;border-color:#c0d7c8;box-shadow:0 5px 16px #31574e12}
+.nr-retail-card-selected{border-color:#a57836;box-shadow:0 0 0 1px #c6a2678c}
+.nr-retail-card-title h3{color:#234b4a}.nr-retail-language-tag{background:#e8f4eb;color:#385f50}
+.nr-retail-game{color:#80551c}.nr-retail-profit b{color:#246845}
+.nr-retail :is(input,select,textarea){background:#fff;color:#214747;border-color:#a5c2b5}
+.nr-retail select option{background:#fff;color:#214747}
+.nr-retail input::placeholder,.nr-retail textarea::placeholder{color:#617b78}
+.nr-retail-order-form label{color:#315c59}
+.nr-retail-selected-right button,.nr-retail-stepper button{background:#eff8f3;color:#27554e;border-color:#a6c6b8}
+.nr-retail-cart-dock{box-shadow:0 -8px 24px #31574e20}
+.nr-retail :is(button,a,input,select,textarea):focus-visible{outline-color:#246e84}

@@ -1,5 +1,6 @@
 'use client';
 import {useRef,useState} from 'react';
+import {retailMarketReference,marketReferenceDate,marketSnapshotAt} from '@/lib/public-market-references';
 import {retailCatalog} from '@/lib/retail-catalog';
 import {retailProductPhotos} from '@/lib/retail-product-photos';
 
@@ -71,6 +72,7 @@ export default function PartnerOrder(){
    <div className="nr-retail-grid">
     {visible.map(p=>{
      const quantity=qty[p.sku]||0;
+     const market=retailMarketReference(p);
      return <article key={p.sku} className={'nr-retail-card '+(p.game==='Pokémon'?'nr-retail-pokemon':'nr-retail-onepiece')+(quantity?' nr-retail-card-selected':'')}>
       <div className="nr-retail-card-top"><span className="nr-retail-game"><span aria-hidden="true"/>{p.game}</span><small>{p.sku}</small></div>
       <ProductPhoto sku={p.sku} name={p.name+' · '+p.language+' · '+p.format}/>
@@ -79,6 +81,7 @@ export default function PartnerOrder(){
        <span className="nr-retail-price-label">Est. dealer</span>
        <strong className={'nr-retail-price'+(p.dealerCents===null?' nr-retail-quote-price':'')}>{p.dealerCents===null?'Request quote':money(p.dealerCents)}</strong>
        <div className="nr-retail-price-line"><span>Suggested HI shelf</span><b>{money(p.shelfCents)}</b></div>
+       {market&&<div className="nr-retail-market-reference"><div className="nr-retail-price-line"><span>Dated market reference</span><b>{money(market.cents)}</b></div><div><a href={'https://www.tcgplayer.com/product/'+market.productId} target="_blank" rel="noopener noreferrer">TCGplayer ↗</a> · <a href={market.sourceUrl} target="_blank" rel="noopener noreferrer">TCGCSV data ↗</a></div><time dateTime={marketSnapshotAt}>{marketReferenceDate()}</time><small>Reference only · not a quote</small></div>}
        {p.dealerCents!==null&&<div className="nr-retail-price-line nr-retail-profit"><span>Potential gross profit</span><b>{money(p.shelfCents-p.dealerCents)}</b></div>}
       </div>
       <div className="nr-retail-quantity"><label htmlFor={'qty-'+p.sku}>Quantity {quantity>0&&<span>· selected</span>}</label><div className="nr-retail-stepper"><button type="button" aria-label={'Decrease quantity '+p.sku} disabled={locked||quantity===0} onClick={()=>adjustQuantity(p.sku,-1)}>−</button><input id={'qty-'+p.sku} aria-label={'Quantity '+p.sku} type="number" inputMode="numeric" min={0} max={99} step={1} disabled={locked} value={quantity} onChange={e=>setQuantity(p.sku,Number(e.target.value))}/><button type="button" aria-label={'Increase quantity '+p.sku} disabled={locked||quantity>=99} onClick={()=>adjustQuantity(p.sku,1)}>+</button></div></div>
