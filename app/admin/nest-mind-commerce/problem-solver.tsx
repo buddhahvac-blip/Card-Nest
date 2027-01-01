@@ -11,14 +11,14 @@ function Report({report}: {report:ProblemReport}){
  return <div className={styles.assistantStack}>
   <p><strong className={styles.statusChip} data-state={report.decision==='HELD'?'hold':'ready'}>{report.decision==='HELD'?'Held — evidence missing or ineligible':'Eligible for internal review only'}</strong> · {general?'General supplier review':`${report.scope.sku} · ${report.scope.quantity} unit(s) to ${report.scope.destinationRegion}`}</p>
   {!general&&<p>{report.marketReference?'Dated market reference (not actual sale): '+money(report.marketReference.unitCents)+' · '+report.marketReference.observedAt.slice(0,10):'Exact current market reference unavailable.'}</p>}
-  {report.reasons.length>0&&<ul>{report.reasons.map(r=><li key={r}>{format(r)}</li>)}</ul>}
+  {report.reasons.length>0&&<details className={styles.scanFold}><summary>{report.reasons.length} report limitations · see why</summary><ul>{report.reasons.map(r=><li key={r}>{format(r)}</li>)}</ul></details>}
   {report.candidates.length===0?<p>No matching supplier evidence. Nothing confirmed.</p>:report.candidates.map(c=><article key={c.supplierId} className={styles.supplierCandidate}>
    <h4>{c.supplierName}</h4><p>{c.account} · {c.directFulfillment} · {c.offerAccess}</p>
-   <p>{c.decision==='HELD'?'Held':'Internal review eligible (not externally approved)'}</p>{general&&<><p><strong>Recorded evidence:</strong> {c.programSummary}</p><p><strong>Next step:</strong> {c.nextStep}</p></>}
-   {c.reasons.length>0&&<ul>{c.reasons.map(r=><li key={r}>{format(r)}</li>)}</ul>}
+   <p>{c.decision==='HELD'?'Held':'Internal review eligible (not externally approved)'}</p>{general&&<p><strong>Next step:</strong> {c.nextStep}</p>}
+   {c.reasons.length>0&&<details className={styles.scanFold}><summary>{c.reasons.length} missing requirements / limits</summary><ul>{c.reasons.map(r=><li key={r}>{format(r)}</li>)}</ul></details>}
    {c.calculation?<><p>Projected revenue {money(c.calculation.projectedRevenueCents)} · verified-review variable costs {money(c.calculation.allVariableCostsCents)} · contribution {money(c.calculation.contributionCents)}</p>
    <p><strong>{(c.calculation.marginBps/100).toFixed(2)}%</strong> modeled margin · {money(c.calculation.minimumUnitPriceCents)} minimum modeled unit price for 20%</p></>:<p>{general?'Product-level cost and margin are not part of this investigation.':'Verified complete cost comparison unavailable; no margin asserted.'}</p>}
-   <details><summary>Evidence references and date</summary>
+   <details className={styles.scanFold}><summary>Full evidence, references and dates</summary>{general&&<p><strong>Recorded evidence:</strong> {c.programSummary}</p>}
     <p>Program: {c.evidence.programEvidenceKey??'missing'} · {c.termsObservedAt??'unknown'}</p>
     <p>Quote review: {c.evidence.offerReviewRequestId??'missing'} · {c.offerObservedAt??'unknown'} · expiry {c.quoteExpiresAt??'unknown'}</p>
     <p>Market snapshot: {c.evidence.snapshotKey??'missing'}</p>
